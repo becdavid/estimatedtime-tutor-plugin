@@ -1,0 +1,3 @@
+const {
+  UnitEstimatedTimeEditor,
+} = await import('@openedx/estimated-time-to-complete');

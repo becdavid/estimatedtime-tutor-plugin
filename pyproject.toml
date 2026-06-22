@@ -1,0 +1,27 @@
+[project]
+name = "tutor-estimated-time"
+description = "Tutor plugin for Open edX estimated time to complete metadata and MFE slots"
+readme = { file = "README.rst", content-type = "text/x-rst" }
+requires-python = ">=3.9"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "SkilRedi" }]
+dependencies = ["tutor==20.0.5"]
+dynamic = ["version"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "tutor_estimated_time/__about__.py"
+
+[project.entry-points."tutor.plugin.v1"]
+estimatedtime = "tutor_estimated_time.plugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tutor_estimated_time"]
+
+[tool.hatch.build.targets.sdist]
+strict-naming = false
+include = ["/tutor_estimated_time"]
+exclude = ["tests*"]

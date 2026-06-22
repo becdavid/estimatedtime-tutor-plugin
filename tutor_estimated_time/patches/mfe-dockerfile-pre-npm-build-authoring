@@ -1,0 +1,3 @@
+RUN mkdir -p /openedx/app/node_modules/@openedx/estimated-time-to-complete \
+    && cp -a /openedx/estimated-time-frontend/. /openedx/app/node_modules/@openedx/estimated-time-to-complete/
+RUN node /openedx/estimated-time-frontend/patches/patch-authoring-mfe.js /openedx/app

@@ -1,0 +1,4 @@
+const {
+  CourseHomeOutlineEstimatedTimeWrapper,
+  CourseOutlineSidebarEstimatedTimeWrapper,
+} = await import('@openedx/estimated-time-to-complete');

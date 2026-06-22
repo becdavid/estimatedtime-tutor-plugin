@@ -1,0 +1,23 @@
+ESTIMATED_TIME_TO_COMPLETE = {
+    "default_minutes": {{ ESTIMATEDTIME_DEFAULT_MINUTES }},
+    "default_minutes_by_block_type": {{ ESTIMATEDTIME_DEFAULT_MINUTES_BY_BLOCK_TYPE }},
+    "html_words_per_minute": {{ ESTIMATEDTIME_HTML_WORDS_PER_MINUTE }},
+    "html_image_seconds_start": {{ ESTIMATEDTIME_HTML_IMAGE_SECONDS_START }},
+    "html_image_seconds_min": {{ ESTIMATEDTIME_HTML_IMAGE_SECONDS_MIN }},
+    "max_override_minutes": {{ ESTIMATEDTIME_MAX_OVERRIDE_MINUTES }},
+    "outline_cache_timeout_seconds": {{ ESTIMATEDTIME_OUTLINE_CACHE_TIMEOUT_SECONDS }},
+    "show_to_learners": {{ ESTIMATEDTIME_SHOW_TO_LEARNERS }},
+}
+
+ESTIMATED_TIME_APP = "estimated_time_to_complete.apps.EstimatedTimeConfig"
+
+if ESTIMATED_TIME_APP not in INSTALLED_APPS:
+    INSTALLED_APPS.append(ESTIMATED_TIME_APP)
+
+ESTIMATED_TIME_MIXIN = "estimated_time_to_complete.xblock.EstimatedTimeFieldsMixin"
+
+if ESTIMATED_TIME_MIXIN not in XBLOCK_MIXINS:
+    XBLOCK_MIXINS += (ESTIMATED_TIME_MIXIN,)
+
+
+OVERRIDE_CREATE_XBLOCK_INFO = "estimated_time_to_complete.cms_overrides.create_xblock_info"

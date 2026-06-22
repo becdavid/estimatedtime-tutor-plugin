@@ -1,0 +1,24 @@
+{
+  "name": "@openedx/estimated-time-to-complete",
+  "version": "0.1.4",
+  "description": "Open edX estimated time to complete frontend plugin components",
+  "license": "AGPL-3.0-or-later",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "scripts": {
+    "test": "jest --passWithNoTests"
+  },
+  "peerDependencies": {
+    "@edx/frontend-platform": "*",
+    "@openedx/paragon": "*",
+    "axios": "*",
+    "prop-types": "*",
+    "react": "*",
+    "react-dom": "*"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.4.2",
+    "@testing-library/react": "^15.0.7",
+    "jest": "^29.7.0"
+  }
+}

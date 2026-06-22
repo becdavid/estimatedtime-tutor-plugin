@@ -1,0 +1,2 @@
+# Copy estimated-time frontend package for the learning MFE.
+COPY ./estimatedtime/build/frontend /openedx/estimated-time-frontend
