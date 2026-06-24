@@ -36,9 +36,10 @@ class EstimatedTimeConfig(AppConfig):
         service_variant = getattr(settings, "SERVICE_VARIANT", "")
         if service_variant == "cms":
             _install_direct_urlpatterns("cms.urls")
-            from .cms_overrides import patch_course_metadata_fetch_all
+            from .cms_overrides import patch_course_metadata_fetch_all, patch_video_duration_save_hook
 
             patch_course_metadata_fetch_all()
+            patch_video_duration_save_hook()
             return
 
         if service_variant != "lms":

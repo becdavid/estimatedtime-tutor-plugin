@@ -5,15 +5,33 @@ import { Spinner, Stack } from '@openedx/paragon';
 import { getUnitEstimate } from './api';
 import { formatDurationLong, getEstimateMinutes } from './duration';
 
-const AuthoringUnitEstimatedTime = ({ blockId, className }) => {
+const UNIT_ESTIMATE_REFRESH_EVENT = 'estimated-time:unit-estimate-refresh';
+
+const AuthoringUnitEstimatedTime = ({ blockId, className, refreshKey }) => {
   const [minutes, setMinutes] = useState(null);
   const [loading, setLoading] = useState(Boolean(blockId));
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const estimateClassName = [
     className,
     'small',
     'font-italic',
     'text-info-500',
   ].filter(Boolean).join(' ');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+
+    const handleEstimateRefresh = () => {
+      setRefreshNonce(value => value + 1);
+    };
+
+    window.addEventListener(UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
+    return () => {
+      window.removeEventListener(UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -44,7 +62,7 @@ const AuthoringUnitEstimatedTime = ({ blockId, className }) => {
     return () => {
       active = false;
     };
-  }, [blockId]);
+  }, [blockId, refreshKey, refreshNonce]);
 
   if (loading) {
     return (
@@ -70,11 +88,17 @@ const AuthoringUnitEstimatedTime = ({ blockId, className }) => {
 AuthoringUnitEstimatedTime.defaultProps = {
   blockId: null,
   className: 'estimated-time-authoring-unit-title mt-n6 pt-5 mb-3',
+  refreshKey: null,
 };
 
 AuthoringUnitEstimatedTime.propTypes = {
   blockId: PropTypes.string,
   className: PropTypes.string,
+  refreshKey: PropTypes.oneOfType([
+    PropTypes.number,
+    PropTypes.string,
+    PropTypes.bool,
+  ]),
 };
 
 export default AuthoringUnitEstimatedTime;

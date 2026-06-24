@@ -6,6 +6,7 @@ export function formatDurationLong(value: unknown): string;
 export function getDefaultEstimateMinutes(source: unknown): number | null;
 export function getEstimateMinutes(source: unknown): number | null;
 export function shouldShowEstimate(source: unknown): boolean;
+export function syncEstimatedTimeVideoDuration(blockId: string, videoUrl?: string): Promise<Record<string, unknown> | null>;
 
 export interface EstimatedTimeBadgeProps {
   minutes: number | string;
@@ -24,6 +25,7 @@ export const EstimatedTimeForBlock: React.FC<{
 export const AuthoringUnitEstimatedTime: React.FC<{
   blockId?: string | null;
   className?: string;
+  refreshKey?: string | number | boolean | null;
 }>;
 
 export interface UnitEstimatedTimeProps {

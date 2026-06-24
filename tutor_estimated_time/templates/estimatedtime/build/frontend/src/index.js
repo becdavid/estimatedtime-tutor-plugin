@@ -1,4 +1,5 @@
 export {
+  syncEstimatedTimeVideoDuration,
   coerceMinutes,
   formatDurationCompact,
   formatDurationLong,

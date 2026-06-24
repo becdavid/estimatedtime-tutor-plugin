@@ -19,6 +19,9 @@ class Block:
     children_list: list = field(default_factory=list)
     data: str = ""
     duration: object = None
+    youtube_id_1_0: str = ""
+    estimated_time_video_url: str = ""
+    estimated_time_video_duration: object = 0
     estimated_time: object = 1
     override_estimated_time: bool = False
     show_estimated_time: bool = True
@@ -63,6 +66,26 @@ class EstimateHelperTests(unittest.TestCase):
     def test_unit_aggregation_from_child_xblocks(self):
         unit = Block("vertical", children_list=[Block("html"), Block("problem"), Block("video")])
         self.assertEqual(estimates.display_minutes(estimates.aggregated_default_estimate(unit)), 10)
+
+    def test_video_default_uses_matching_stored_youtube_duration(self):
+        video = Block(
+            "video",
+            youtube_id_1_0="youtube-video",
+            estimated_time_video_url="https://youtu.be/youtube-video",
+            estimated_time_video_duration=125,
+        )
+
+        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 3)
+
+    def test_video_default_ignores_stale_stored_youtube_duration(self):
+        video = Block(
+            "video",
+            youtube_id_1_0="new-youtube-video",
+            estimated_time_video_url="https://youtu.be/old-youtube-video",
+            estimated_time_video_duration=125,
+        )
+
+        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 5)
 
     def test_unit_component_aggregation_rounds_once_for_display(self):
         unit = Block(
@@ -279,6 +302,34 @@ class EstimateHelperTests(unittest.TestCase):
         self.assertEqual(sequence["estimated_time_minutes"], 21)
         self.assertEqual(course["estimated_time_minutes"], 21)
 
+    def test_serialized_tree_uses_matching_stored_video_duration(self):
+        course = {
+            "id": "course",
+            "type": "course",
+            "children": [
+                {
+                    "id": "unit",
+                    "type": "vertical",
+                    "children": [
+                        {
+                            "id": "video",
+                            "type": "video",
+                            "youtube_id_1_0": "youtube-video",
+                            "estimated_time_video_url": "https://youtu.be/youtube-video",
+                            "estimated_time_video_duration": 125,
+                        },
+                    ],
+                },
+            ],
+        }
+
+        estimates.estimate_serialized_block_tree(course)
+
+        unit = course["children"][0]
+        video = unit["children"][0]
+        self.assertEqual(video["estimated_time_minutes"], 3)
+        self.assertEqual(unit["estimated_time_minutes"], 3)
+
 
 class XBlockMixinFieldTests(unittest.TestCase):
     def test_xblock_mixin_imports_with_integer_field(self):
@@ -297,6 +348,7 @@ class XBlockMixinFieldTests(unittest.TestCase):
         fields.Boolean = Field
         fields.Integer = Field
         fields.Scope = Scope
+        fields.String = Field
         sys.modules["xblock.fields"] = fields
         sys.modules.pop("estimated_time_to_complete.xblock", None)
 
@@ -307,12 +359,16 @@ class XBlockMixinFieldTests(unittest.TestCase):
             1,
         )
         self.assertIn("show_estimated_time", xblock.EstimatedTimeFieldsMixin.__dict__)
+        self.assertIn("estimated_time_video_url", xblock.EstimatedTimeFieldsMixin.__dict__)
+        self.assertIn("estimated_time_video_duration", xblock.EstimatedTimeFieldsMixin.__dict__)
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.estimated_time.kwargs["display_name"], str)
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.estimated_time.kwargs["help"], str)
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.override_estimated_time.kwargs["display_name"], str)
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.override_estimated_time.kwargs["help"], str)
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.show_estimated_time.kwargs["display_name"], str)
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.show_estimated_time.kwargs["help"], str)
+        self.assertEqual(xblock.EstimatedTimeFieldsMixin.estimated_time_video_duration.kwargs["default"], 0)
+        self.assertEqual(xblock.EstimatedTimeFieldsMixin.estimated_time_video_url.kwargs["default"], "")
 
         for name, original in originals.items():
             if original is None:
@@ -437,6 +493,7 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
                 "edx_django_utils.plugins",
                 "edx_django_utils.plugins.constants",
                 "estimated_time_to_complete.apps",
+                "estimated_time_to_complete.cms_overrides",
                 "estimated_time_to_complete.runtime",
             ]
         }
@@ -490,6 +547,11 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
         cms_urls.urlpatterns = []
         sys.modules["cms"] = cms
         sys.modules["cms.urls"] = cms_urls
+        cms_overrides = types.ModuleType("estimated_time_to_complete.cms_overrides")
+        cms_calls = []
+        cms_overrides.patch_course_metadata_fetch_all = lambda: cms_calls.append("metadata")
+        cms_overrides.patch_video_duration_save_hook = lambda: cms_calls.append("video")
+        sys.modules["estimated_time_to_complete.cms_overrides"] = cms_overrides
         runtime = types.ModuleType("estimated_time_to_complete.runtime")
 
         def fail_if_called():
@@ -501,6 +563,7 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
         apps = importlib.import_module("estimated_time_to_complete.apps")
         apps.EstimatedTimeConfig().ready()
         self.assertEqual(str(cms_urls.urlpatterns[0].pattern), "estimated-time/")
+        self.assertEqual(cms_calls, ["metadata", "video"])
 
         for name, original in originals.items():
             if original is None:
@@ -532,6 +595,8 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
                 "estimated_time": Field("estimated_time"),
                 "override_estimated_time": Field("override_estimated_time"),
                 "show_estimated_time": Field("show_estimated_time"),
+                "estimated_time_video_url": Field("estimated_time_video_url"),
+                "estimated_time_video_duration": Field("estimated_time_video_duration"),
             }
 
         class CourseMetadata:
@@ -552,7 +617,7 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
         self.assertEqual(CourseMetadata.requested_filter_fields, ["display_name"])
         self.assertEqual(CourseMetadata.fetch_all(
             BlockWithFields(),
-            filter_fields=["estimated_time", "show_estimated_time"],
+            filter_fields=["estimated_time", "show_estimated_time", "estimated_time_video_url"],
         ), {})
 
         for name, original in originals.items():
@@ -573,6 +638,64 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
             cms_overrides.create_xblock_info(lambda _block: {"id": "unit"}, BadBlock()),
             {"id": "unit"},
         )
+
+    def test_video_save_hook_calls_original_then_syncs_metadata(self):
+        module_names = [
+            "xmodule",
+            "xmodule.video_block",
+            "xmodule.video_block.video_block",
+            "estimated_time_to_complete.cache",
+            "estimated_time_to_complete.video_duration",
+        ]
+        originals = {name: sys.modules.get(name) for name in module_names}
+        for name in module_names:
+            sys.modules[name] = types.ModuleType(name)
+
+        calls = []
+        invalidated = []
+
+        class Location:
+            course_key = "course-v1:test+course+run"
+
+        class VideoBlock:
+            location = Location()
+
+            def editor_saved(self, user, old_metadata, old_content):
+                calls.append(("original", user, old_metadata, old_content))
+                return "saved"
+
+        sys.modules["xmodule.video_block.video_block"].VideoBlock = VideoBlock
+        sys.modules["estimated_time_to_complete.cache"].invalidate_course_outline_cache = invalidated.append
+
+        def sync_video_duration_metadata(block):
+            calls.append(("sync", block))
+            return types.SimpleNamespace(
+                video_url="https://youtu.be/new-video",
+                duration_seconds=125,
+                lookup_triggered=True,
+                cached=False,
+                skipped=False,
+                failed=False,
+                metadata_changed=True,
+                reason="refreshed",
+            )
+
+        sys.modules["estimated_time_to_complete.video_duration"].sync_video_duration_metadata = sync_video_duration_metadata
+
+        cms_overrides = importlib.import_module("estimated_time_to_complete.cms_overrides")
+        cms_overrides.patch_video_duration_save_hook()
+        video = VideoBlock()
+
+        self.assertEqual(video.editor_saved("user", {"old": True}, {"data": True}), "saved")
+        self.assertEqual(calls[0], ("original", "user", {"old": True}, {"data": True}))
+        self.assertEqual(calls[1], ("sync", video))
+        self.assertEqual(invalidated, ["course-v1:test+course+run"])
+
+        for name, original in originals.items():
+            if original is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = original
 
     def test_ready_applies_runtime_patches_in_lms(self):
         called = []

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any
 from urllib.parse import unquote
 
@@ -16,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from xmodule.modulestore.django import modulestore
 
+from .cache import course_outline_cache_key, invalidate_course_outline_cache
 from .estimates import (
     EstimateContext,
     _safe_getattr,
@@ -23,6 +22,7 @@ from .estimates import (
     display_minutes,
     get_config,
 )
+from .video_duration import sync_video_duration_metadata
 
 
 def _usage_key(value: str):
@@ -37,13 +37,6 @@ def _course_key(value: str):
         return CourseKey.from_string(unquote(value))
     except Exception:
         return None
-
-
-def _course_outline_cache_key(course_key: Any) -> str:
-    config_fingerprint = hashlib.sha256(
-        json.dumps(get_config(), sort_keys=True, default=str).encode("utf-8")
-    ).hexdigest()[:16]
-    return f"estimated-time:outline:{course_key}:{config_fingerprint}"
 
 
 def _block_id(block: Any) -> str:
@@ -102,7 +95,7 @@ class CourseOutlineEstimateView(APIView):
         if course_key is None:
             return Response({"detail": "Invalid course key."}, status=status.HTTP_400_BAD_REQUEST)
 
-        cache_key = _course_outline_cache_key(course_key)
+        cache_key = course_outline_cache_key(course_key)
         cached_payload = cache.get(cache_key)
         if cached_payload is not None:
             return Response(cached_payload)
@@ -122,6 +115,46 @@ class CourseOutlineEstimateView(APIView):
         if timeout > 0:
             cache.set(cache_key, payload, timeout=timeout)
         return Response(payload)
+
+
+class VideoDurationView(APIView):
+    """Refresh a video block's cached estimated-time duration metadata."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _get_video(self, request, usage_key_string: str):
+        usage_key = _usage_key(usage_key_string)
+        if usage_key is None:
+            return None, Response({"detail": "Invalid usage key."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not has_studio_write_access(request.user, usage_key.course_key):
+            return None, Response({"detail": "Studio write access is required."}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            video = modulestore().get_item(usage_key)
+        except Exception:
+            return None, Response({"detail": "Video not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if _safe_getattr(video, "category", None) != "video":
+            return None, Response(
+                {"detail": "Estimated-time video duration sync is only supported for videos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return video, None
+
+    def post(self, request, usage_key_string: str):
+        video, error = self._get_video(request, usage_key_string)
+        if error:
+            return error
+
+        result = sync_video_duration_metadata(video, request=request)
+        if result.metadata_changed:
+            modulestore().update_item(video, request.user.id)
+            video_course_key = getattr(getattr(video, "location", None), "course_key", None)
+            if video_course_key is not None:
+                invalidate_course_outline_cache(video_course_key)
+        return Response(result.payload())
 
 
 class UnitEstimateView(APIView):
@@ -205,7 +238,7 @@ class UnitEstimateView(APIView):
         modulestore().update_item(unit, request.user.id)
         unit_course_key = getattr(getattr(unit, "location", None), "course_key", None)
         if unit_course_key is not None:
-            cache.delete(_course_outline_cache_key(unit_course_key))
+            invalidate_course_outline_cache(unit_course_key)
         return Response(self._unit_response(unit))
 
     def _unit_response(self, unit: Any) -> dict[str, Any]:

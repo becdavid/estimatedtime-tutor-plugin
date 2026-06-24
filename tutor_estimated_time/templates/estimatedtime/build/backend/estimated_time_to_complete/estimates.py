@@ -13,6 +13,8 @@ try:
 except Exception:  # pragma: no cover - importable in tests without Django.
     settings = None
 
+from .video_duration import canonical_youtube_url, current_video_youtube_url
+
 
 DEFAULT_CONFIG = {
     "default_minutes": 1,
@@ -62,6 +64,9 @@ RAW_ESTIMATE_FIELD_NAMES = (
     "estimated_time",
     "override_estimated_time",
     "show_estimated_time",
+    "estimated_time_video_url",
+    "estimated_time_video_duration",
+    "youtube_id_1_0",
 )
 
 
@@ -302,6 +307,10 @@ def _html_reading_delta(block: Any, config: dict[str, Any] | None = None) -> tim
 
 
 def _video_delta(block: Any) -> timedelta | None:
+    stored_delta = _stored_estimated_time_video_delta(block)
+    if stored_delta is not None:
+        return stored_delta
+
     for attr in ("duration", "estimated_duration", "video_duration"):
         value = _safe_getattr(block, attr, None)
         if value:
@@ -312,13 +321,22 @@ def _video_delta(block: Any) -> timedelta | None:
     start = _safe_getattr(block, "start_time", None)
     end = _safe_getattr(block, "end_time", None)
     if start is not None and end is not None:
-        try:
-            seconds = float(end) - float(start)
-        except (TypeError, ValueError):
-            return None
+        seconds = to_seconds(end) - to_seconds(start)
         if seconds > 0:
             return seconds_to_delta(seconds)
     return None
+
+
+def _stored_estimated_time_video_delta(block: Any) -> timedelta | None:
+    stored_url = str(_safe_getattr(block, "estimated_time_video_url", "") or "")
+    current_url = current_video_youtube_url(block)
+    if not stored_url or not current_url or stored_url != current_url:
+        return None
+
+    duration_seconds = to_seconds(_safe_getattr(block, "estimated_time_video_duration", 0))
+    if duration_seconds <= 0:
+        return None
+    return seconds_to_delta(duration_seconds)
 
 
 def _component_default_estimate(block: Any, config: dict[str, Any]) -> timedelta:
@@ -493,11 +511,35 @@ def _serialized_block_type(block_data: dict[str, Any]) -> str:
 
 
 def _serialized_default_estimate(block_data: dict[str, Any], config: dict[str, Any]) -> timedelta:
+    if _serialized_block_type(block_data) == "video":
+        video_delta = _serialized_video_delta(block_data)
+        if video_delta is not None:
+            return video_delta
+
     default_minutes = int(config["default_minutes_by_block_type"].get(
         _serialized_block_type(block_data),
         config["default_minutes"],
     ))
     return minutes_to_delta(default_minutes)
+
+
+def _serialized_video_delta(block_data: dict[str, Any]) -> timedelta | None:
+    stored_url = str(block_data.get("estimated_time_video_url") or "")
+    current_url = canonical_youtube_url(str(block_data.get("youtube_id_1_0") or ""))
+    if stored_url and current_url and stored_url == current_url:
+        duration_seconds = to_seconds(block_data.get("estimated_time_video_duration"))
+        if duration_seconds > 0:
+            return seconds_to_delta(duration_seconds)
+
+    for field_name in ("duration", "estimated_duration", "video_duration"):
+        duration_seconds = to_seconds(block_data.get(field_name))
+        if duration_seconds > 0:
+            return seconds_to_delta(duration_seconds)
+    if block_data.get("start_time") is not None and block_data.get("end_time") is not None:
+        seconds = to_seconds(block_data.get("end_time")) - to_seconds(block_data.get("start_time"))
+        if seconds > 0:
+            return seconds_to_delta(seconds)
+    return None
 
 
 def _serialized_override_estimate(block_data: dict[str, Any]) -> timedelta | None:
