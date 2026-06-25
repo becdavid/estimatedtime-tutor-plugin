@@ -12,6 +12,7 @@ import {
 } from '@openedx/paragon';
 
 import { getUnitEstimate, patchUnitEstimate } from './api';
+import { AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT } from './authoringRefresh';
 import {
   coerceMinutes,
   formatDurationLong,
@@ -19,10 +20,28 @@ import {
   getEstimateMinutes,
 } from './duration';
 
+const REFRESH_DEBOUNCE_MS = 150;
+
 const useUnitEstimate = (blockId) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(Boolean(blockId));
   const [error, setError] = useState(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+
+    const handleEstimateRefresh = () => {
+      setRefreshNonce(value => value + 1);
+    };
+
+    window.addEventListener(AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
+    return () => {
+      window.removeEventListener(AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -30,30 +49,36 @@ const useUnitEstimate = (blockId) => {
       setLoading(false);
       return undefined;
     }
-    setLoading(true);
-    setError(null);
-    getUnitEstimate(blockId)
-      .then((responseData) => {
-        if (active) {
-          setData(responseData);
-        }
-      })
-      .catch((apiError) => {
-        if (active) {
-          const detail = apiError?.response?.data?.detail
-            || apiError?.response?.data?.usage_key_string;
-          setError(detail || 'Unable to load estimated time.');
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    const timeoutId = setTimeout(() => {
+      if (!active) {
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      getUnitEstimate(blockId)
+        .then((responseData) => {
+          if (active) {
+            setData(responseData);
+          }
+        })
+        .catch((apiError) => {
+          if (active) {
+            const detail = apiError?.response?.data?.detail
+              || apiError?.response?.data?.usage_key_string;
+            setError(detail || 'Unable to load estimated time.');
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+          }
+        });
+    }, REFRESH_DEBOUNCE_MS);
     return () => {
       active = false;
+      clearTimeout(timeoutId);
     };
-  }, [blockId]);
+  }, [blockId, refreshNonce]);
 
   return {
     data,

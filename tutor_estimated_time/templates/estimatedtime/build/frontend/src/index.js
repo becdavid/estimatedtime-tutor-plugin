@@ -1,5 +1,4 @@
 export {
-  syncEstimatedTimeVideoDuration,
   coerceMinutes,
   formatDurationCompact,
   formatDurationLong,
@@ -7,6 +6,11 @@ export {
   getEstimateMinutes,
   shouldShowEstimate,
 } from './duration';
+export { syncEstimatedTimeVideoDuration } from './api';
+export {
+  AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT,
+  requestAuthoringUnitEstimateRefresh,
+} from './authoringRefresh';
 export { default as EstimatedTimeBadge } from './EstimatedTimeBadge';
 export { default as EstimatedTimeForBlock } from './EstimatedTimeForBlock';
 export { default as AuthoringUnitEstimatedTime } from './AuthoringUnitEstimatedTime';

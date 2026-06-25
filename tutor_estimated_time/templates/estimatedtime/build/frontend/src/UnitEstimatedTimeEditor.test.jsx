@@ -1,8 +1,15 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 import UnitEstimatedTimeEditor from './UnitEstimatedTimeEditor';
 import * as api from './api';
+import { requestAuthoringUnitEstimateRefresh } from './authoringRefresh';
 
 jest.mock('./api');
 
@@ -24,6 +31,35 @@ describe('UnitEstimatedTimeEditor', () => {
     expect(screen.getByText('Current estimate: 8 minutes')).toBeInTheDocument();
     expect(screen.getByLabelText('Custom estimate in minutes')).toHaveValue(8);
     expect(screen.getByLabelText('Display estimated time to learners')).toBeChecked();
+  });
+
+  it('reloads sidebar estimates when an authoring refresh event is requested', async () => {
+    api.getUnitEstimate
+      .mockResolvedValueOnce({
+        estimated_time_minutes: 8,
+        default_estimated_time_minutes: 6,
+        override_estimated_time: false,
+        unit_show_estimated_time: true,
+        max_override_minutes: 30,
+      })
+      .mockResolvedValueOnce({
+        estimated_time_minutes: 4,
+        default_estimated_time_minutes: 4,
+        override_estimated_time: false,
+        unit_show_estimated_time: true,
+        max_override_minutes: 30,
+      });
+
+    render(<UnitEstimatedTimeEditor blockId="block-v1:unit" />);
+
+    expect(await screen.findByText('Computed default: 6 minutes')).toBeInTheDocument();
+    act(() => {
+      requestAuthoringUnitEstimateRefresh({ blockId: 'block-v1:unit', reason: 'test-refresh' });
+    });
+
+    await waitFor(() => expect(api.getUnitEstimate).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Computed default: 4 minutes')).toBeInTheDocument();
+    expect(screen.getByText('Current estimate: 4 minutes')).toBeInTheDocument();
   });
 
   it('validates override minutes before save', async () => {

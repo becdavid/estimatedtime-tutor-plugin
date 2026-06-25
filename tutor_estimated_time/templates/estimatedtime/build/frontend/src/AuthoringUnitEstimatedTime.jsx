@@ -3,9 +3,10 @@ import PropTypes from 'prop-types';
 import { Spinner, Stack } from '@openedx/paragon';
 
 import { getUnitEstimate } from './api';
+import { AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT } from './authoringRefresh';
 import { formatDurationLong, getEstimateMinutes } from './duration';
 
-const UNIT_ESTIMATE_REFRESH_EVENT = 'estimated-time:unit-estimate-refresh';
+const REFRESH_DEBOUNCE_MS = 150;
 
 const AuthoringUnitEstimatedTime = ({ blockId, className, refreshKey }) => {
   const [minutes, setMinutes] = useState(null);
@@ -27,9 +28,9 @@ const AuthoringUnitEstimatedTime = ({ blockId, className, refreshKey }) => {
       setRefreshNonce(value => value + 1);
     };
 
-    window.addEventListener(UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
+    window.addEventListener(AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
     return () => {
-      window.removeEventListener(UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
+      window.removeEventListener(AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT, handleEstimateRefresh);
     };
   }, []);
 
@@ -41,26 +42,32 @@ const AuthoringUnitEstimatedTime = ({ blockId, className, refreshKey }) => {
       return undefined;
     }
 
-    setLoading(true);
-    getUnitEstimate(blockId)
-      .then((data) => {
-        if (active) {
-          setMinutes(getEstimateMinutes(data));
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setMinutes(null);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    const timeoutId = setTimeout(() => {
+      if (!active) {
+        return;
+      }
+      setLoading(true);
+      getUnitEstimate(blockId)
+        .then((data) => {
+          if (active) {
+            setMinutes(getEstimateMinutes(data));
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setMinutes(null);
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+          }
+        });
+    }, REFRESH_DEBOUNCE_MS);
 
     return () => {
       active = false;
+      clearTimeout(timeoutId);
     };
   }, [blockId, refreshKey, refreshNonce]);
 

@@ -7,6 +7,8 @@ export function getDefaultEstimateMinutes(source: unknown): number | null;
 export function getEstimateMinutes(source: unknown): number | null;
 export function shouldShowEstimate(source: unknown): boolean;
 export function syncEstimatedTimeVideoDuration(blockId: string, videoUrl?: string): Promise<Record<string, unknown> | null>;
+export const AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT: string;
+export function requestAuthoringUnitEstimateRefresh(detail?: { blockId?: string, reason?: string }): boolean;
 
 export interface EstimatedTimeBadgeProps {
   minutes: number | string;
