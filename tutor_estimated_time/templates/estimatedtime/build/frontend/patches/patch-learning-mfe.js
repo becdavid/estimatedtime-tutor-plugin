@@ -23,16 +23,14 @@ function write(relativePath, source) {
 
 function replaceOnce(source, search, replacement, label) {
   if (!source.includes(search)) {
-    console.warn(`estimated-time: skipped ${label}; expected source text was not found`);
-    return source;
+    throw new Error(`estimated-time: failed to patch ${label}; expected source text was not found`);
   }
   return source.replace(search, replacement);
 }
 
 function replaceRegexOnce(source, pattern, replacement, label) {
   if (source.search(pattern) === -1) {
-    console.warn(`estimated-time: skipped ${label}; expected source pattern was not found`);
-    return source;
+    throw new Error(`estimated-time: failed to patch ${label}; expected source pattern was not found`);
   }
   return source.replace(pattern, replacement);
 }

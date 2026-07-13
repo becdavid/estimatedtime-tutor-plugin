@@ -13,7 +13,7 @@ try:
 except Exception:  # pragma: no cover - importable in tests without Django.
     settings = None
 
-from .video_duration import canonical_youtube_url, current_video_youtube_url
+from .video_duration import current_video_duration_source_keys
 
 
 DEFAULT_CONFIG = {
@@ -67,6 +67,8 @@ RAW_ESTIMATE_FIELD_NAMES = (
     "estimated_time_video_url",
     "estimated_time_video_duration",
     "youtube_id_1_0",
+    "edx_video_id",
+    "html5_sources",
 )
 
 
@@ -329,8 +331,7 @@ def _video_delta(block: Any) -> timedelta | None:
 
 def _stored_estimated_time_video_delta(block: Any) -> timedelta | None:
     stored_url = str(_safe_getattr(block, "estimated_time_video_url", "") or "")
-    current_url = current_video_youtube_url(block)
-    if not stored_url or not current_url or stored_url != current_url:
+    if not stored_url or stored_url not in current_video_duration_source_keys(block):
         return None
 
     duration_seconds = to_seconds(_safe_getattr(block, "estimated_time_video_duration", 0))
@@ -525,8 +526,7 @@ def _serialized_default_estimate(block_data: dict[str, Any], config: dict[str, A
 
 def _serialized_video_delta(block_data: dict[str, Any]) -> timedelta | None:
     stored_url = str(block_data.get("estimated_time_video_url") or "")
-    current_url = canonical_youtube_url(str(block_data.get("youtube_id_1_0") or ""))
-    if stored_url and current_url and stored_url == current_url:
+    if stored_url and stored_url in current_video_duration_source_keys(block_data):
         duration_seconds = to_seconds(block_data.get("estimated_time_video_duration"))
         if duration_seconds > 0:
             return seconds_to_delta(duration_seconds)

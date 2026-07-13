@@ -1,19 +1,36 @@
 export const AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT = 'estimated-time:unit-estimate-refresh';
+export const AUTHORING_COURSE_UNIT_STATUS_REFRESH_EVENT = 'estimated-time:course-unit-status-refresh';
 
-export function requestAuthoringUnitEstimateRefresh(detail = {}) {
+function requestAuthoringRefresh(eventName, label, detail = {}) {
   try {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') {
       return false;
     }
 
-    window.dispatchEvent(new CustomEvent(AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT, { detail }));
-    console.info('[Estimated Time] Requested authoring unit estimate refresh.', detail);
+    window.dispatchEvent(new CustomEvent(eventName, { detail }));
+    console.info(`[Estimated Time] Requested ${label}.`, detail);
     return true;
   } catch (error) {
-    console.error('[Estimated Time] Authoring unit estimate refresh event failed; continuing content flow.', {
+    console.error(`[Estimated Time] ${label} event failed; continuing content flow.`, {
       detail,
       error,
     });
     return false;
   }
+}
+
+export function requestAuthoringUnitEstimateRefresh(detail = {}) {
+  return requestAuthoringRefresh(
+    AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT,
+    'authoring unit estimate refresh',
+    detail,
+  );
+}
+
+export function requestAuthoringCourseUnitStatusRefresh(detail = {}) {
+  return requestAuthoringRefresh(
+    AUTHORING_COURSE_UNIT_STATUS_REFRESH_EVENT,
+    'authoring course unit status refresh',
+    detail,
+  );
 }

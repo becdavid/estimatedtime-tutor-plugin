@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from functools import wraps
 
+from .identifiers import block_id
+
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +67,7 @@ def patch_course_metadata_fetch_all():
 
 
 def patch_video_duration_save_hook():
-    """Refresh cached YouTube duration metadata during Studio video saves."""
+    """Refresh cached video duration metadata during Studio video saves."""
 
     try:
         from xmodule.video_block.video_block import VideoBlock
@@ -85,10 +87,11 @@ def patch_video_duration_save_hook():
 
             sync_result = sync_video_duration_metadata(self)
             log.info(
-                "Estimated-time video duration sync block=%s url=%s duration=%s "
+                "Estimated-time video duration sync block=%s source=%s provider=%s duration=%s "
                 "lookup_triggered=%s cached=%s skipped=%s failed=%s metadata_changed=%s reason=%s",
-                _block_id(self),
-                sync_result.video_url,
+                block_id(self, repr(self)),
+                sync_result.source_key or sync_result.video_url,
+                sync_result.provider,
                 sync_result.duration_seconds,
                 sync_result.lookup_triggered,
                 sync_result.cached,
@@ -107,11 +110,3 @@ def patch_video_duration_save_hook():
 
     editor_saved._estimated_time_video_duration_patched = True
     VideoBlock.editor_saved = editor_saved
-
-
-def _block_id(block):
-    for attr in ("location", "usage_key", "block_key"):
-        value = getattr(block, attr, None)
-        if value:
-            return str(value)
-    return repr(block)

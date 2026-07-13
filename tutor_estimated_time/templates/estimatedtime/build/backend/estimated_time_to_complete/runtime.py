@@ -10,7 +10,6 @@ from .estimates import (
     ESTIMATE_FIELD_NAMES,
     RAW_ESTIMATE_FIELD_NAMES,
     EstimateContext,
-    estimate_serialized_block_tree,
 )
 
 
@@ -54,37 +53,12 @@ class RuntimeEstimateContext:
             data.update(self.estimates.estimate_payload(xblock))
         return data
 
-    def annotate_tree(self, node: Any):
-        if isinstance(node, dict):
-            self.annotate_mapping(node)
-            for key in ("children", "sections", "sequences", "units", "blocks"):
-                value = node.get(key)
-                if isinstance(value, list):
-                    for child in value:
-                        self.annotate_tree(child)
-                elif isinstance(value, dict):
-                    for child in value.values():
-                        self.annotate_tree(child)
-
-    def annotate_serialized_tree(self, node: Any):
-        if isinstance(node, dict):
-            estimate_serialized_block_tree(node, self.estimates.config)
-
-
-def _get_xblock(block_id: Any, context: RuntimeEstimateContext | None = None):
-    return (context or RuntimeEstimateContext()).get_xblock(block_id)
-
-
 def _annotate_mapping(
     data: dict[str, Any],
     block_id: Any | None = None,
     context: RuntimeEstimateContext | None = None,
 ) -> dict[str, Any]:
     return (context or RuntimeEstimateContext()).annotate_mapping(data, block_id)
-
-
-def _annotate_tree(node: Any, context: RuntimeEstimateContext | None = None):
-    (context or RuntimeEstimateContext()).annotate_tree(node)
 
 
 def _copy_estimate_fields(source: dict[str, Any], target: dict[str, Any]):

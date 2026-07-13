@@ -52,7 +52,6 @@ tutor_hooks.Filters.ENV_TEMPLATE_TARGETS.add_items(
     [
         ("estimatedtime/build/backend", "build/openedx"),
         ("estimatedtime/build/frontend", "plugins/mfe/build/mfe"),
-        ("estimatedtime/apps", "plugins"),
     ]
 )
 
@@ -82,26 +81,6 @@ except ImportError:  # pragma: no cover - tutor-mfe may not be enabled.
 if PLUGIN_SLOTS:
     PLUGIN_SLOTS.add_items(
         [
-            (
-                "learning",
-                "org.openedx.frontend.learning.course_home_section_outline.v1",
-                """
-                {
-                  op: PLUGIN_OPERATIONS.Wrap,
-                  widgetId: 'default_contents',
-                  wrapper: CourseHomeOutlineEstimatedTimeWrapper,
-                }""",
-            ),
-            (
-                "learning",
-                "org.openedx.frontend.learning.course_outline_sidebar.v1",
-                """
-                {
-                  op: PLUGIN_OPERATIONS.Wrap,
-                  widgetId: 'default_contents',
-                  wrapper: CourseOutlineSidebarEstimatedTimeWrapper,
-                }""",
-            ),
             (
                 "authoring",
                 "org.openedx.frontend.authoring.course_unit_sidebar.v2",

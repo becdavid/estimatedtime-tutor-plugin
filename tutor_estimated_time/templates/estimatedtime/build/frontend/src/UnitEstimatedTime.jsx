@@ -36,32 +36,4 @@ UnitEstimatedTime.propTypes = {
   className: PropTypes.string,
 };
 
-export const UnitEstimatedTimeTitleWrapper = ({ component, unit }) => (
-  <>
-    {component}
-    <UnitEstimatedTime unit={unit} />
-  </>
-);
-
-export const UnitEstimatedTimeTitleWidget = ({ unit }) => (
-  <UnitEstimatedTime unit={unit} />
-);
-
-UnitEstimatedTimeTitleWrapper.defaultProps = {
-  unit: null,
-};
-
-UnitEstimatedTimeTitleWidget.defaultProps = {
-  unit: null,
-};
-
-UnitEstimatedTimeTitleWrapper.propTypes = {
-  component: PropTypes.node.isRequired,
-  unit: PropTypes.shape({}),
-};
-
-UnitEstimatedTimeTitleWidget.propTypes = {
-  unit: PropTypes.shape({}),
-};
-
 export default UnitEstimatedTime;

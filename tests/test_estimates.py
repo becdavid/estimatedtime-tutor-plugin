@@ -20,6 +20,8 @@ class Block:
     data: str = ""
     duration: object = None
     youtube_id_1_0: str = ""
+    edx_video_id: str = ""
+    html5_sources: list = field(default_factory=list)
     estimated_time_video_url: str = ""
     estimated_time_video_duration: object = 0
     estimated_time: object = 1
@@ -77,12 +79,42 @@ class EstimateHelperTests(unittest.TestCase):
 
         self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 3)
 
+    def test_video_default_uses_matching_stored_val_duration(self):
+        video = Block(
+            "video",
+            edx_video_id="aws-val-video",
+            estimated_time_video_url="edxval:aws-val-video",
+            estimated_time_video_duration=187,
+        )
+
+        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 4)
+
+    def test_video_default_uses_matching_stored_direct_html5_duration(self):
+        video = Block(
+            "video",
+            html5_sources=["https://cdn.example.com/videos/clip.mp4?token=secret"],
+            estimated_time_video_url="html5:https://cdn.example.com/videos/clip.mp4",
+            estimated_time_video_duration=211,
+        )
+
+        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 4)
+
     def test_video_default_ignores_stale_stored_youtube_duration(self):
         video = Block(
             "video",
             youtube_id_1_0="new-youtube-video",
             estimated_time_video_url="https://youtu.be/old-youtube-video",
             estimated_time_video_duration=125,
+        )
+
+        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 5)
+
+    def test_video_default_ignores_stale_stored_aws_duration(self):
+        video = Block(
+            "video",
+            edx_video_id="new-aws-val-video",
+            estimated_time_video_url="edxval:old-aws-val-video",
+            estimated_time_video_duration=187,
         )
 
         self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(video)), 5)
@@ -330,6 +362,90 @@ class EstimateHelperTests(unittest.TestCase):
         self.assertEqual(video["estimated_time_minutes"], 3)
         self.assertEqual(unit["estimated_time_minutes"], 3)
 
+    def test_serialized_tree_uses_matching_stored_val_video_duration(self):
+        course = {
+            "id": "course",
+            "type": "course",
+            "children": [
+                {
+                    "id": "unit",
+                    "type": "vertical",
+                    "children": [
+                        {
+                            "id": "video",
+                            "type": "video",
+                            "edx_video_id": "aws-val-video",
+                            "estimated_time_video_url": "edxval:aws-val-video",
+                            "estimated_time_video_duration": 187,
+                        },
+                    ],
+                },
+            ],
+        }
+
+        estimates.estimate_serialized_block_tree(course)
+
+        unit = course["children"][0]
+        video = unit["children"][0]
+        self.assertEqual(video["estimated_time_minutes"], 4)
+        self.assertEqual(unit["estimated_time_minutes"], 4)
+
+    def test_serialized_tree_uses_matching_stored_direct_html5_video_duration(self):
+        course = {
+            "id": "course",
+            "type": "course",
+            "children": [
+                {
+                    "id": "unit",
+                    "type": "vertical",
+                    "children": [
+                        {
+                            "id": "video",
+                            "type": "video",
+                            "html5_sources": ["https://cdn.example.com/videos/clip.mp4?token=secret"],
+                            "estimated_time_video_url": "html5:https://cdn.example.com/videos/clip.mp4",
+                            "estimated_time_video_duration": 211,
+                        },
+                    ],
+                },
+            ],
+        }
+
+        estimates.estimate_serialized_block_tree(course)
+
+        unit = course["children"][0]
+        video = unit["children"][0]
+        self.assertEqual(video["estimated_time_minutes"], 4)
+        self.assertEqual(unit["estimated_time_minutes"], 4)
+
+    def test_serialized_tree_ignores_stale_stored_aws_video_duration(self):
+        course = {
+            "id": "course",
+            "type": "course",
+            "children": [
+                {
+                    "id": "unit",
+                    "type": "vertical",
+                    "children": [
+                        {
+                            "id": "video",
+                            "type": "video",
+                            "edx_video_id": "new-aws-val-video",
+                            "estimated_time_video_url": "edxval:old-aws-val-video",
+                            "estimated_time_video_duration": 187,
+                        },
+                    ],
+                },
+            ],
+        }
+
+        estimates.estimate_serialized_block_tree(course)
+
+        unit = course["children"][0]
+        video = unit["children"][0]
+        self.assertEqual(video["estimated_time_minutes"], 5)
+        self.assertEqual(unit["estimated_time_minutes"], 5)
+
 
 class XBlockMixinFieldTests(unittest.TestCase):
     def test_xblock_mixin_imports_with_integer_field(self):
@@ -414,6 +530,11 @@ class RuntimePatchSmokeTests(unittest.TestCase):
         self.assertIn("estimated_time", requested)
         self.assertIn("override_estimated_time", requested)
         self.assertIn("show_estimated_time", requested)
+        self.assertIn("estimated_time_video_url", requested)
+        self.assertIn("estimated_time_video_duration", requested)
+        self.assertIn("youtube_id_1_0", requested)
+        self.assertIn("edx_video_id", requested)
+        self.assertIn("html5_sources", requested)
         self.assertNotIn("estimated_time_minutes", requested)
         self.assertIn("estimated_time_minutes", serializers.FIELDS_ALLOWED_IN_AUTH_DENIED_CONTENT)
 
@@ -457,21 +578,21 @@ class RuntimePatchSmokeTests(unittest.TestCase):
 
         runtime = importlib.import_module("estimated_time_to_complete.runtime")
         context = runtime.RuntimeEstimateContext()
-        tree = {
-            "id": "block-a",
-            "children": [
-                {"id": "block-a"},
-                {"id": "block-b"},
-                {"id": "block-b"},
-            ],
-        }
+        first = {"id": "block-a"}
+        repeated_first = {"id": "block-a"}
+        second = {"id": "block-b"}
+        repeated_second = {"id": "block-b"}
 
-        context.annotate_tree(tree)
+        context.annotate_mapping(first)
+        context.annotate_mapping(repeated_first)
+        context.annotate_mapping(second)
+        context.annotate_mapping(repeated_second)
 
         self.assertEqual(calls, ["block-a", "block-b"])
-        self.assertEqual(tree["estimated_time_minutes"], 3)
-        self.assertEqual(tree["children"][0]["estimated_time_minutes"], 3)
-        self.assertEqual(tree["children"][1]["estimated_time_minutes"], 5)
+        self.assertEqual(first["estimated_time_minutes"], 3)
+        self.assertEqual(repeated_first["estimated_time_minutes"], 3)
+        self.assertEqual(second["estimated_time_minutes"], 5)
+        self.assertEqual(repeated_second["estimated_time_minutes"], 5)
 
         for name, original in originals.items():
             if original is None:
@@ -671,6 +792,8 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
             calls.append(("sync", block))
             return types.SimpleNamespace(
                 video_url="https://youtu.be/new-video",
+                source_key="https://youtu.be/new-video",
+                provider="youtube",
                 duration_seconds=125,
                 lookup_triggered=True,
                 cached=False,

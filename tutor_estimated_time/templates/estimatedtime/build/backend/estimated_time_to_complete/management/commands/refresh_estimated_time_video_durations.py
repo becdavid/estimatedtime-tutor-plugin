@@ -1,4 +1,4 @@
-"""Refresh cached estimated-time YouTube duration metadata."""
+"""Refresh cached estimated-time video duration metadata."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from xmodule.modulestore import ModuleStoreEnum
 from xmodule.modulestore.django import modulestore
 
 from estimated_time_to_complete.cache import invalidate_course_outline_cache
+from estimated_time_to_complete.identifiers import block_id
 from estimated_time_to_complete.video_duration import sync_video_duration_metadata
 
 
@@ -24,9 +25,9 @@ VIDEO_DURATION_METADATA_FIELDS = (
 
 
 class Command(BaseCommand):
-    """Backfill cached YouTube durations for existing video blocks."""
+    """Backfill cached video durations for existing video blocks."""
 
-    help = "Refresh estimated-time cached YouTube duration metadata for video XBlocks."
+    help = "Refresh estimated-time cached video duration metadata for video XBlocks."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -43,7 +44,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--force",
             action="store_true",
-            help="Refresh even when the stored YouTube URL already matches.",
+            help="Refresh even when the stored video source already matches.",
         )
         parser.add_argument(
             "--limit",
@@ -94,8 +95,8 @@ class Command(BaseCommand):
                 except Exception as exc:
                     _restore_video_duration_metadata(video, snapshot)
                     stats["failed"] += 1
-                    log.exception("Failed to refresh video duration for %s", _block_id(video))
-                    self.stderr.write(f"Failed {_block_id(video)}: {exc}")
+                    log.exception("Failed to refresh video duration for %s", block_id(video, repr(video)))
+                    self.stderr.write(f"Failed {block_id(video, repr(video))}: {exc}")
                     continue
 
                 if dry_run:
@@ -105,16 +106,18 @@ class Command(BaseCommand):
                     stats["updated"] += 1
                     action = "Would update" if dry_run else "Updated"
                     duration = f"{result.duration_seconds}s" if result.duration_seconds else "fallback default"
+                    source = result.source_key or result.video_url or "no video source"
                     self.stdout.write(
-                        f"{action} {_block_id(video)}: {duration} from {result.video_url or 'no YouTube URL'}"
+                        f"{action} {block_id(video, repr(video))}: {duration} from {source}"
                     )
                     if not dry_run:
                         store.update_item(video, ModuleStoreEnum.UserID.mgmt_command)
                         affected_courses.add(course_key)
                 elif result.failed:
                     stats["failed"] += 1
+                    source = result.source_key or result.video_url or "no video source"
                     self.stderr.write(
-                        f"Failed {_block_id(video)}: {result.reason} ({result.video_url or 'no YouTube URL'})"
+                        f"Failed {block_id(video, repr(video))}: {result.reason} ({source})"
                     )
                 else:
                     stats["skipped"] += 1
@@ -155,11 +158,3 @@ def _snapshot_video_duration_metadata(block: Any) -> dict[str, Any]:
 def _restore_video_duration_metadata(block: Any, snapshot: dict[str, Any]) -> None:
     for field_name, value in snapshot.items():
         setattr(block, field_name, value)
-
-
-def _block_id(block: Any) -> str:
-    for attr in ("location", "usage_key", "block_key"):
-        value = getattr(block, attr, None)
-        if value:
-            return str(value)
-    return repr(block)

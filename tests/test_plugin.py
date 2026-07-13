@@ -72,7 +72,7 @@ class TutorPluginTests(unittest.TestCase):
         targets = self.hooks.Filters.ENV_TEMPLATE_TARGETS.items
         self.assertIn(("estimatedtime/build/backend", "build/openedx"), targets)
         self.assertIn(("estimatedtime/build/frontend", "plugins/mfe/build/mfe"), targets)
-        self.assertIn(("estimatedtime/apps", "plugins"), targets)
+        self.assertNotIn(("estimatedtime/apps", "plugins"), targets)
 
     def test_pyproject_targets_teak_and_includes_template_assets(self):
         root = Path(__file__).resolve().parents[1]
@@ -104,9 +104,8 @@ class TutorPluginTests(unittest.TestCase):
     def test_plugin_slots_registered(self):
         slots = self.tutormfe_hooks.PLUGIN_SLOTS.items
         slot_ids = {(mfe, slot) for mfe, slot, _config in slots}
-        self.assertIn(("learning", "org.openedx.frontend.learning.course_home_section_outline.v1"), slot_ids)
-        self.assertIn(("learning", "org.openedx.frontend.learning.course_outline_sidebar.v1"), slot_ids)
         self.assertIn(("authoring", "org.openedx.frontend.authoring.course_unit_sidebar.v2"), slot_ids)
+        self.assertFalse(any(mfe == "learning" for mfe, _slot, _config in slots))
         self.assertTrue(any("UnitEstimatedTimeEditor" in config for _mfe, _slot, config in slots))
 
     def test_backend_and_frontend_sources_are_packaged(self):

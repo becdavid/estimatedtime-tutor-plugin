@@ -102,17 +102,14 @@ standard outline has rendered:
 Frontend Integration
 --------------------
 
-The plugin registers Teak plugin slots:
+The plugin registers a Teak plugin slot for the authoring sidebar editor:
 
-* ``org.openedx.frontend.learning.unit_title.v1``
-* ``org.openedx.frontend.learning.course_home_section_outline.v1``
-* ``org.openedx.frontend.learning.course_outline_sidebar.v1``
 * ``org.openedx.frontend.authoring.course_unit_sidebar.v2``
 
-The learning outline/sidebar slot surfaces are coarse for exact unit label
-placement, so the MFE image build also runs a small idempotent source patch that
-preserves default behavior while rendering estimate badges next to unit names
-and course aggregate text under the course title.
+The learning MFE slot surfaces are coarse for exact unit label placement, so the
+MFE image build runs a small idempotent source patch that preserves default
+behavior while rendering estimate badges next to unit names and course aggregate
+text under the course title.
 
 In authoring, the sidebar editor is rendered as a Paragon ``Card`` in the unit
 sidebar. The MFE image build also applies an idempotent source patch to display

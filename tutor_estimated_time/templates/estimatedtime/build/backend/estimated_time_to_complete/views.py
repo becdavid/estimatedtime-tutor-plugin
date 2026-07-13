@@ -22,6 +22,7 @@ from .estimates import (
     display_minutes,
     get_config,
 )
+from .identifiers import block_id as _block_id
 from .video_duration import sync_video_duration_metadata
 
 
@@ -37,14 +38,6 @@ def _course_key(value: str):
         return CourseKey.from_string(unquote(value))
     except Exception:
         return None
-
-
-def _block_id(block: Any) -> str:
-    for attr in ("location", "usage_key", "block_key"):
-        value = getattr(block, attr, None)
-        if value:
-            return str(value)
-    return ""
 
 
 def _course_outline_payload(course: Any, course_key: Any) -> dict[str, Any]:

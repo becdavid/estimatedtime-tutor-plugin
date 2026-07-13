@@ -56,26 +56,27 @@ export async function syncEstimatedTimeVideoDuration(blockId, videoUrl = '') {
   console.info('[Estimated Time] Video duration sync requested after video save.', context);
 
   if (!blockId) {
-    console.warn('[Estimated Time] Skipping YouTube duration sync because no video block ID was provided.', context);
+    console.warn('[Estimated Time] Skipping video duration sync because no video block ID was provided.', context);
     return null;
   }
 
   try {
     const endpoint = videoDurationUrl(blockId);
-    console.info('[Estimated Time] Checking whether a YouTube API lookup is needed.', {
+    console.info('[Estimated Time] Checking whether a video source duration lookup is needed.', {
       ...context,
       endpoint,
     });
 
-    const response = await getAuthenticatedHttpClient().post(endpoint, { video_url: videoUrl });
+    const response = await getAuthenticatedHttpClient().post(endpoint);
     const data = response.data || {};
 
     if (data.skipped) {
-      console.info('[Estimated Time] YouTube API lookup skipped.', {
+      console.info('[Estimated Time] Video source duration lookup skipped.', {
         ...context,
         reason: data.reason,
         cached: data.cached,
-        storedVideoUrl: data.video_url,
+        provider: data.provider,
+        sourceKey: data.source_key || data.video_url,
         durationSeconds: data.duration_seconds,
       });
     }
@@ -83,31 +84,36 @@ export async function syncEstimatedTimeVideoDuration(blockId, videoUrl = '') {
     if (data.cached) {
       console.info('[Estimated Time] Cached video duration metadata reused.', {
         ...context,
-        storedVideoUrl: data.video_url,
+        provider: data.provider,
+        sourceKey: data.source_key || data.video_url,
         durationSeconds: data.duration_seconds,
       });
     }
 
     if (data.lookup_triggered) {
-      console.info('[Estimated Time] Video URL change detected; YouTube API lookup triggered.', {
+      console.info('[Estimated Time] Video source change detected; duration lookup triggered.', {
         ...context,
-        storedVideoUrl: data.video_url,
+        provider: data.provider,
+        sourceKey: data.source_key || data.video_url,
       });
     }
 
     if (data.lookup_triggered && data.failed) {
-      console.warn('[Estimated Time] YouTube API lookup failed or returned no duration.', {
+      console.warn('[Estimated Time] Video source duration lookup failed or returned no duration.', {
         ...context,
         reason: data.reason,
-        storedVideoUrl: data.video_url,
+        provider: data.provider,
+        sourceKey: data.source_key || data.video_url,
       });
     } else if (data.lookup_triggered) {
-      console.info('[Estimated Time] YouTube API lookup succeeded.', {
+      console.info('[Estimated Time] Video source duration lookup succeeded.', {
         ...context,
-        storedVideoUrl: data.video_url,
+        provider: data.provider,
+        sourceKey: data.source_key || data.video_url,
       });
-      console.info('[Estimated Time] Parsed YouTube duration value.', {
+      console.info('[Estimated Time] Parsed video duration value.', {
         ...context,
+        provider: data.provider,
         durationSeconds: data.duration_seconds,
       });
     }
@@ -115,7 +121,8 @@ export async function syncEstimatedTimeVideoDuration(blockId, videoUrl = '') {
     if (data.metadata_written) {
       console.info('[Estimated Time] Video duration metadata written.', {
         ...context,
-        storedVideoUrl: data.video_url,
+        provider: data.provider,
+        sourceKey: data.source_key || data.video_url,
         durationSeconds: data.duration_seconds,
       });
     }

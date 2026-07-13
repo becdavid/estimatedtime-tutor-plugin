@@ -12,7 +12,11 @@ import {
 } from '@openedx/paragon';
 
 import { getUnitEstimate, patchUnitEstimate } from './api';
-import { AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT } from './authoringRefresh';
+import {
+  AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT,
+  requestAuthoringCourseUnitStatusRefresh,
+  requestAuthoringUnitEstimateRefresh,
+} from './authoringRefresh';
 import {
   coerceMinutes,
   formatDurationLong,
@@ -21,6 +25,7 @@ import {
 } from './duration';
 
 const REFRESH_DEBOUNCE_MS = 150;
+const SUCCESS_MESSAGE_TIMEOUT_MS = 10000;
 
 const useUnitEstimate = (blockId) => {
   const [data, setData] = useState(null);
@@ -126,6 +131,20 @@ const UnitEstimatedTimeEditor = ({
     }
   }, [data, effectiveMinutes, hasOverride]);
 
+  useEffect(() => {
+    if (!saved) {
+      return undefined;
+    }
+
+    const timeoutId = setTimeout(() => {
+      setSaved(false);
+    }, SUCCESS_MESSAGE_TIMEOUT_MS);
+
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  }, [saved]);
+
   const validationMessage = useMemo(() => {
     if (!inputValue) {
       return '';
@@ -144,6 +163,20 @@ const UnitEstimatedTimeEditor = ({
     return null;
   }
 
+  const requestEstimatedTimeAuthoringRefresh = (reason) => {
+    try {
+      const detail = { blockId, reason };
+      requestAuthoringUnitEstimateRefresh(detail);
+      requestAuthoringCourseUnitStatusRefresh(detail);
+    } catch (refreshError) {
+      console.error('[Estimated Time] Failed to request authoring refresh after estimated-time update.', {
+        blockId,
+        reason,
+        error: refreshError,
+      });
+    }
+  };
+
   const submitOverride = async (event) => {
     event.preventDefault();
     setSaved(false);
@@ -161,6 +194,7 @@ const UnitEstimatedTimeEditor = ({
       });
       setData(responseData);
       setSaved(true);
+      requestEstimatedTimeAuthoringRefresh('estimated-time-override-saved');
     } catch (apiError) {
       setError(apiError?.response?.data?.override_estimated_time_minutes || 'Unable to save estimated time.');
     } finally {
@@ -179,6 +213,7 @@ const UnitEstimatedTimeEditor = ({
       setData(responseData);
       setInputValue('');
       setSaved(true);
+      requestEstimatedTimeAuthoringRefresh('estimated-time-override-cleared');
     } catch (apiError) {
       setError(apiError?.response?.data?.detail || 'Unable to clear estimated time.');
     } finally {
@@ -194,6 +229,12 @@ const UnitEstimatedTimeEditor = ({
         />
         <Card.Section className="pt-2">
           <Stack gap={3}>
+            {saved && (
+              <Alert variant="success" className="mb-0">
+                Estimated time updated.
+              </Alert>
+            )}
+
             {loading && (
               <Stack direction="horizontal" gap={2}>
                 <Spinner animation="border" screenReaderText="Loading estimated time" size="sm" />
@@ -205,14 +246,14 @@ const UnitEstimatedTimeEditor = ({
               <>
                 <Stack gap={1}>
                   <span className="small text-muted">
-                    Computed default: {formatDurationLong(defaultMinutes)}
+                    Default estimate: {formatDurationLong(defaultMinutes)}
                   </span>
                   <span className="small text-muted">
                     Current estimate: {formatDurationLong(effectiveMinutes)}
                   </span>
                   <span>
                     <Badge variant={hasOverride ? 'primary' : 'light'}>
-                      {hasOverride ? 'Custom override' : 'Computed default'}
+                      {hasOverride ? 'Custom override' : 'Default estimate'}
                     </Badge>
                   </span>
                 </Stack>
@@ -242,19 +283,17 @@ const UnitEstimatedTimeEditor = ({
                       value={inputValue}
                       disabled={readOnly || saving}
                       isInvalid={Boolean(fieldError || validationMessage)}
-                      aria-describedby="estimated-time-override-help"
                       onChange={(event) => {
                         setInputValue(event.target.value);
                         setFieldError('');
                         setSaved(false);
                       }}
                     />
-                    <Form.Text id="estimated-time-override-help">
-                      Leave blank and clear the override to use the computed default.
-                    </Form.Text>
-                    <Form.Control.Feedback type="invalid">
-                      {fieldError || validationMessage}
-                    </Form.Control.Feedback>
+                    {(fieldError || validationMessage) && (
+                      <Form.Control.Feedback type="invalid">
+                        {fieldError || validationMessage}
+                      </Form.Control.Feedback>
+                    )}
                   </Form.Group>
 
                   <ActionRow>
@@ -286,11 +325,6 @@ const UnitEstimatedTimeEditor = ({
             {error && (
               <Alert variant="danger" className="mb-0">
                 {error}
-              </Alert>
-            )}
-            {saved && (
-              <Alert variant="success" className="mb-0">
-                Estimated time updated.
               </Alert>
             )}
           </Stack>

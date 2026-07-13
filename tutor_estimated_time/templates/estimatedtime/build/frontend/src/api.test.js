@@ -46,6 +46,8 @@ describe('video duration API helpers', () => {
     post.mockResolvedValue({
       data: {
         video_url: 'https://youtu.be/youtube-video',
+        source_key: 'https://youtu.be/youtube-video',
+        provider: 'youtube',
         duration_seconds: 125,
         lookup_triggered: true,
         metadata_written: true,
@@ -56,15 +58,14 @@ describe('video duration API helpers', () => {
 
     expect(post).toHaveBeenCalledWith(
       'https://studio.example/estimated-time/api/v1/videos/block-v1%3Avideo/duration/',
-      { video_url: 'https://youtu.be/youtube-video' },
     );
     expect(result.duration_seconds).toEqual(125);
     expect(infoSpy).toHaveBeenCalledWith(
-      '[Estimated Time] YouTube API lookup succeeded.',
-      expect.objectContaining({ storedVideoUrl: 'https://youtu.be/youtube-video' }),
+      '[Estimated Time] Video source duration lookup succeeded.',
+      expect.objectContaining({ sourceKey: 'https://youtu.be/youtube-video', provider: 'youtube' }),
     );
     expect(infoSpy).toHaveBeenCalledWith(
-      '[Estimated Time] Parsed YouTube duration value.',
+      '[Estimated Time] Parsed video duration value.',
       expect.objectContaining({ durationSeconds: 125 }),
     );
     expect(infoSpy).toHaveBeenCalledWith(
@@ -77,6 +78,8 @@ describe('video duration API helpers', () => {
     post.mockResolvedValue({
       data: {
         video_url: 'https://youtu.be/youtube-video',
+        source_key: 'https://youtu.be/youtube-video',
+        provider: 'youtube',
         duration_seconds: 125,
         skipped: true,
         cached: true,
@@ -97,6 +100,8 @@ describe('video duration API helpers', () => {
     post.mockResolvedValue({
       data: {
         video_url: 'https://youtu.be/youtube-video',
+        source_key: 'https://youtu.be/youtube-video',
+        provider: 'youtube',
         lookup_triggered: true,
         failed: true,
         reason: 'duration-unavailable',
@@ -107,7 +112,7 @@ describe('video duration API helpers', () => {
       syncEstimatedTimeVideoDuration('block-v1:video', 'https://youtu.be/youtube-video'),
     ).resolves.toEqual(expect.objectContaining({ failed: true }));
     expect(warnSpy).toHaveBeenCalledWith(
-      '[Estimated Time] YouTube API lookup failed or returned no duration.',
+      '[Estimated Time] Video source duration lookup failed or returned no duration.',
       expect.objectContaining({ reason: 'duration-unavailable' }),
     );
   });
