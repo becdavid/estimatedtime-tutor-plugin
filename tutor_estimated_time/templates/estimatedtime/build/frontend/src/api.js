@@ -51,6 +51,12 @@ export async function patchUnitEstimate(blockId, minutes, options = {}) {
   return response.data;
 }
 
+/**
+ * Best-effort Studio hook after video saves.
+ *
+ * The save flow should continue even when duration lookup fails; the backend
+ * records whether metadata changed and the frontend only logs the outcome.
+ */
 export async function syncEstimatedTimeVideoDuration(blockId, videoUrl = '') {
   const context = { blockId, videoUrl };
   console.info('[Estimated Time] Video duration sync requested after video save.', context);

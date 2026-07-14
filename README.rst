@@ -99,6 +99,34 @@ standard outline has rendered:
 
 * ``GET /estimated-time/api/v1/courses/<course_key>/outline/``
 
+Video Duration Metadata
+-----------------------
+
+Video estimates prefer measured duration metadata when it is available. The
+backend checks current video sources in this order:
+
+* YouTube video IDs, using the platform YouTube API settings.
+* Open edX VAL video IDs for CMS-uploaded videos.
+* Direct HTML5/HLS/MP4 URLs, including normalized AWS or CloudFront sources.
+
+The plugin stores the matched source key in ``estimated_time_video_url`` and the
+measured duration in seconds in ``estimated_time_video_duration``. Direct video
+source keys drop query strings and fragments so presigned URL tokens do not
+cause repeated metadata churn. If the stored source no longer matches the
+current video source, the backend falls back to configured defaults until a new
+lookup succeeds.
+
+Existing courses can be backfilled with the management command:
+
+.. code-block:: bash
+
+   tutor dev exec cms python manage.py refresh_estimated_time_video_durations --dry-run
+   tutor dev exec cms python manage.py refresh_estimated_time_video_durations --course course-v1:ORG+COURSE+RUN --force
+
+Use ``--dry-run`` to report changes without persisting metadata, ``--course`` to
+limit the scan to one course key, and ``--force`` to retry lookups even when the
+stored source already matches.
+
 Frontend Integration
 --------------------
 
@@ -114,3 +142,8 @@ text under the course title.
 In authoring, the sidebar editor is rendered as a Paragon ``Card`` in the unit
 sidebar. The MFE image build also applies an idempotent source patch to display
 the unit's current estimated time below the unit title on the unit page.
+
+The source patches intentionally fail the image build when expected upstream MFE
+markers disappear. That keeps Open edX upgrades from silently dropping estimated
+time UI while still allowing repeated Tutor builds to re-run the same patches
+without duplicating imports or rendered components.

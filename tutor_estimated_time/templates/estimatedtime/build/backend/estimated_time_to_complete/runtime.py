@@ -17,6 +17,8 @@ _PATCHED = False
 
 
 def _load_xblock(block_id: Any):
+    """Load an XBlock lazily for LMS API payloads that only expose usage keys."""
+
     try:
         from opaque_keys.edx.keys import UsageKey
         from xmodule.modulestore.django import modulestore
@@ -38,6 +40,8 @@ class RuntimeEstimateContext:
         self._xblock_cache: dict[str, Any | None] = {}
 
     def get_xblock(self, block_id: Any):
+        """Return one cached XBlock lookup for each usage key in the response."""
+
         if not block_id:
             return None
 
@@ -47,11 +51,14 @@ class RuntimeEstimateContext:
         return self._xblock_cache[cache_key]
 
     def annotate_mapping(self, data: dict[str, Any], block_id: Any | None = None) -> dict[str, Any]:
+        """Attach estimate fields to an existing LMS API mapping in place."""
+
         lookup = block_id or data.get("id") or data.get("block_id") or data.get("usage_key")
         xblock = self.get_xblock(lookup)
         if xblock is not None:
             data.update(self.estimates.estimate_payload(xblock))
         return data
+
 
 def _annotate_mapping(
     data: dict[str, Any],
@@ -62,12 +69,16 @@ def _annotate_mapping(
 
 
 def _copy_estimate_fields(source: dict[str, Any], target: dict[str, Any]):
+    """Copy estimate fields already present on serialized course blocks."""
+
     for field_name in ESTIMATE_FIELD_NAMES:
         if field_name in source:
             target[field_name] = source[field_name]
 
 
 def _patch_course_blocks_serializer():
+    """Allow estimated-time fields through the Course Blocks API serializer."""
+
     try:
         serializers = import_module("lms.djangoapps.course_api.blocks.serializers")
     except Exception:
@@ -94,6 +105,8 @@ def _patch_course_blocks_serializer():
 
 
 def _patch_course_outline_tree():
+    """Request raw estimate fields when course home builds the outline tree."""
+
     try:
         utils = import_module("openedx.features.course_experience.utils")
     except Exception:
@@ -116,6 +129,8 @@ def _patch_course_outline_tree():
 
 
 def _patch_course_home_outline_serializer():
+    """Preserve estimate fields while Course Home reshapes outline blocks."""
+
     try:
         serializers = import_module("lms.djangoapps.course_home_api.outline.serializers")
     except Exception:
@@ -140,6 +155,8 @@ def _patch_course_home_outline_serializer():
 
 
 def _patch_sequence_metadata():
+    """Annotate sequence metadata items returned by the courseware API."""
+
     try:
         views = import_module("openedx.core.djangoapps.courseware_api.views")
     except Exception:

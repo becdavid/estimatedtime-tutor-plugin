@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 
+// Tutor runs this during the learning MFE image build to bridge Teak slot gaps.
+// Patches are guarded for idempotency; missing markers mean upstream source
+// moved and should fail the build instead of silently omitting estimates.
+
 const fs = require('fs');
 const path = require('path');
 
@@ -22,6 +26,7 @@ function write(relativePath, source) {
 }
 
 function replaceOnce(source, search, replacement, label) {
+  // Required replacements fail loudly so source drift is visible at build time.
   if (!source.includes(search)) {
     throw new Error(`estimated-time: failed to patch ${label}; expected source text was not found`);
   }
@@ -29,6 +34,7 @@ function replaceOnce(source, search, replacement, label) {
 }
 
 function replaceRegexOnce(source, pattern, replacement, label) {
+  // Regex patches are also required; callers add their own idempotency guards.
   if (source.search(pattern) === -1) {
     throw new Error(`estimated-time: failed to patch ${label}; expected source pattern was not found`);
   }

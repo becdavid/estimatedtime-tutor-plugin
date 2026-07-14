@@ -2,6 +2,8 @@ export const AUTHORING_UNIT_ESTIMATE_REFRESH_EVENT = 'estimated-time:unit-estima
 export const AUTHORING_COURSE_UNIT_STATUS_REFRESH_EVENT = 'estimated-time:course-unit-status-refresh';
 
 function requestAuthoringRefresh(eventName, label, detail = {}) {
+  // Studio surfaces touched by this plugin are patched independently at image
+  // build time, so window events provide a small shared refresh bridge.
   try {
     if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') {
       return false;

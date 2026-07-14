@@ -37,6 +37,8 @@ export function courseIdentifier(block) {
 }
 
 function requestCourseEstimates(courseId) {
+  // The LMS outline may render before custom estimate fields are present on every
+  // block. Cache one fallback request per course so repeated badges share it.
   if (!courseEstimateCache.has(courseId)) {
     courseEstimateCache.set(
       courseId,

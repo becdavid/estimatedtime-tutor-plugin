@@ -41,6 +41,8 @@ def _course_key(value: str):
 
 
 def _course_outline_payload(course: Any, course_key: Any) -> dict[str, Any]:
+    """Build the course-wide estimate map consumed after the LMS outline loads."""
+
     context = EstimateContext()
     blocks = {}
     visited = set()
@@ -68,6 +70,8 @@ def _course_outline_payload(course: Any, course_key: Any) -> dict[str, Any]:
 
 
 def _has_course_access(user: Any, course: Any) -> bool:
+    """Return whether a learner may load the course, tolerating LMS import gaps."""
+
     try:
         from lms.djangoapps.courseware.access import has_access
     except Exception:

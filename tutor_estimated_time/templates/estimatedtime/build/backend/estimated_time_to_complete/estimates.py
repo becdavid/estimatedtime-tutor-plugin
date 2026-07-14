@@ -241,7 +241,11 @@ def duration_payload(
     override_estimated_time: bool = False,
     show_estimated_time: bool = True,
 ) -> dict[str, Any]:
-    """Build the public API duration metadata contract."""
+    """Build the public API duration metadata contract.
+
+    Both snake_case and camelCase keys are emitted because Open edX APIs and
+    MFEs do not use one naming convention consistently across these surfaces.
+    """
 
     payload = {
         "estimated_time": format_duration(effective),
@@ -286,6 +290,8 @@ def _html_from_block(block: Any) -> str:
 
 
 def _html_reading_delta(block: Any, config: dict[str, Any] | None = None) -> timedelta | None:
+    """Estimate HTML reading time from text plus diminishing image attention."""
+
     html = _html_from_block(block)
     if not html:
         return None
@@ -309,6 +315,8 @@ def _html_reading_delta(block: Any, config: dict[str, Any] | None = None) -> tim
 
 
 def _video_delta(block: Any) -> timedelta | None:
+    """Return the best available video runtime before using configured defaults."""
+
     stored_delta = _stored_estimated_time_video_delta(block)
     if stored_delta is not None:
         return stored_delta
@@ -330,6 +338,8 @@ def _video_delta(block: Any) -> timedelta | None:
 
 
 def _stored_estimated_time_video_delta(block: Any) -> timedelta | None:
+    """Use cached video metadata only when it still matches the current source."""
+
     stored_url = str(_safe_getattr(block, "estimated_time_video_url", "") or "")
     if not stored_url or stored_url not in current_video_duration_source_keys(block):
         return None
@@ -512,6 +522,8 @@ def _serialized_block_type(block_data: dict[str, Any]) -> str:
 
 
 def _serialized_default_estimate(block_data: dict[str, Any], config: dict[str, Any]) -> timedelta:
+    """Return a component default from serialized outline data."""
+
     if _serialized_block_type(block_data) == "video":
         video_delta = _serialized_video_delta(block_data)
         if video_delta is not None:
@@ -525,6 +537,8 @@ def _serialized_default_estimate(block_data: dict[str, Any], config: dict[str, A
 
 
 def _serialized_video_delta(block_data: dict[str, Any]) -> timedelta | None:
+    """Read video runtime from serialized metadata without loading the XBlock."""
+
     stored_url = str(block_data.get("estimated_time_video_url") or "")
     if stored_url and stored_url in current_video_duration_source_keys(block_data):
         duration_seconds = to_seconds(block_data.get("estimated_time_video_duration"))

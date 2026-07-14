@@ -136,6 +136,8 @@ class Command(BaseCommand):
         self.stdout.write(summary)
 
     def _course_keys(self, store, course_values: list[str]) -> list[Any]:
+        """Return requested course keys, or every course key visible to modulestore."""
+
         if course_values:
             course_keys = []
             for value in course_values:
@@ -152,9 +154,13 @@ class Command(BaseCommand):
 
 
 def _snapshot_video_duration_metadata(block: Any) -> dict[str, Any]:
+    """Capture mutable video metadata so dry runs and failures can restore it."""
+
     return {field_name: getattr(block, field_name, None) for field_name in VIDEO_DURATION_METADATA_FIELDS}
 
 
 def _restore_video_duration_metadata(block: Any, snapshot: dict[str, Any]) -> None:
+    """Restore video metadata after dry-run probes or failed refresh attempts."""
+
     for field_name, value in snapshot.items():
         setattr(block, field_name, value)

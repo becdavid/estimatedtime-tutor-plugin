@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 
+// Tutor runs this during the authoring MFE image build to add estimate surfaces
+// where Teak slots do not expose enough context. Required patches fail loudly
+// when upstream source moves; guarded patches remain idempotent across rebuilds.
+
 const fs = require('fs');
 const path = require('path');
 
@@ -22,6 +26,7 @@ function write(relativePath, source) {
 }
 
 function replaceOnce(source, search, replacement, label) {
+  // Optional compatibility patches may be absent in newer authoring MFE sources.
   if (!source.includes(search)) {
     console.warn(`estimated-time: skipped ${label}; expected source text was not found`);
     return source;
@@ -30,6 +35,7 @@ function replaceOnce(source, search, replacement, label) {
 }
 
 function replaceRequired(source, search, replacement, label) {
+  // Required replacements fail the image build rather than ship a partial patch.
   if (!source.includes(search)) {
     throw new Error(`estimated-time: failed to patch ${label}; expected source text was not found`);
   }
@@ -37,6 +43,7 @@ function replaceRequired(source, search, replacement, label) {
 }
 
 function replaceRequiredInSaveBlock(source, pattern, replacement, label) {
+  // Scope this regex to the save thunk so similarly shaped calls stay untouched.
   const startMarker = 'export const saveBlock = (content, returnToUnit) => (dispatch, getState) => {\n';
   const start = source.indexOf(startMarker);
   if (start === -1) {
@@ -58,6 +65,7 @@ function replaceRequiredInSaveBlock(source, pattern, replacement, label) {
 }
 
 function replaceRequiredInRange(source, startMarker, endMarker, pattern, replacement, label) {
+  // Range-limited replacement keeps patches stable across nearby source changes.
   const start = source.indexOf(startMarker);
   if (start === -1) {
     throw new Error(`estimated-time: failed to patch ${label}; start marker was not found`);
@@ -78,6 +86,7 @@ function replaceRequiredInRange(source, startMarker, endMarker, pattern, replace
 }
 
 function replaceRequiredRegexInRange(source, startMarker, endMarker, pattern, replacement, label) {
+  // Regex is used only inside a known component/thunk boundary.
   const start = source.indexOf(startMarker);
   if (start === -1) {
     throw new Error(`estimated-time: failed to patch ${label}; start marker was not found`);
@@ -289,6 +298,8 @@ function patchPublishControlsStatusRefresh() {
     + '              .catch((estimatedTimeError) => {\n'
     + "                console.error('[Estimated Time] Studio publish status refresh request failed after estimated-time update; continuing content flow.', estimatedTimeError);\n"
     + '              });';
+  // Estimated-time saves update XBlock metadata, but Studio publish status may
+  // lag. Mark the local unit as draft immediately, then reconcile with Studio.
   const directStatusRefresh = '            const currentCourseUnit = estimatedTimeUnitDataOverride || unitData;\n'
     + '            const optimisticCourseUnit = {\n'
     + '              ...currentCourseUnit,\n'

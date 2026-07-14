@@ -52,7 +52,12 @@ class EstimatedTimeConfig(AppConfig):
 
 
 def _install_direct_urlpatterns(urlconf_module_name):
-    """Install plugin URLs directly when Open edX plugin URL loading misses them."""
+    """Install plugin URLs directly when Open edX plugin URL loading misses them.
+
+    Some Tutor/Open edX startup paths do not process ``plugin_app`` URL config
+    early enough for the MFEs. This idempotent fallback keeps the public route
+    available without depending on import order.
+    """
 
     try:
         urlconf = import_module(urlconf_module_name)

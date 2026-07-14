@@ -222,7 +222,14 @@ def sync_video_duration_metadata(
     html5_fetcher: Callable[[str], int] | None = None,
     force: bool = False,
 ) -> VideoDurationSyncResult:
-    """Persist video duration metadata only when the saved source changes."""
+    """Persist video duration metadata only when the saved source changes.
+
+    The stored source key is a cache marker as well as the source identity. A
+    matching key with a positive duration reuses cached metadata; a matching key
+    with zero duration records a previous failed lookup and avoids retrying on
+    every save. New or forced lookups try sources in platform priority order:
+    YouTube, VAL, then direct HTML5/HLS/MP4 URLs.
+    """
 
     sources = current_video_duration_sources(block)
     stored_url = str(_safe_getattr(block, "estimated_time_video_url", "") or "")
@@ -568,6 +575,8 @@ def _is_placeholder_youtube_id(block: Any, youtube_id: str) -> bool:
 
 
 def _extract_url_values(value: Any) -> list[str]:
+    """Return URL-like values from XBlock fields that may be nested or JSON."""
+
     if value is None:
         return []
     if isinstance(value, dict):
@@ -638,6 +647,8 @@ def _fetch_duration_for_source(
 
 
 def _normalize_direct_video_url(value: Any) -> str:
+    """Return a stable direct-video URL without query tokens or fragments."""
+
     raw_value = str(value or "").strip()
     if not raw_value:
         return ""
@@ -655,6 +666,8 @@ def _requests_get_limited(
     headers: dict[str, str] | None = None,
     max_bytes: int = DIRECT_VIDEO_MAX_BYTES,
 ):
+    """Stream at most ``max_bytes`` so metadata probes do not download videos."""
+
     import requests
 
     response = requests.get(
@@ -718,6 +731,8 @@ def _content_length_from_response(response: Any) -> int:
 
 
 def _parse_mvhd_duration(data: bytes, depth: int = 0) -> float:
+    """Find an ISO BMFF movie-header duration in nested MP4 boxes."""
+
     if depth > 4:
         return 0.0
     for box_type, payload_start, payload_end in _iter_mp4_boxes(data):
@@ -732,6 +747,8 @@ def _parse_mvhd_duration(data: bytes, depth: int = 0) -> float:
 
 
 def _iter_mp4_boxes(data: bytes):
+    """Yield MP4 boxes while resynchronizing after malformed size headers."""
+
     offset = 0
     data_length = len(data)
     while offset + 8 <= data_length:
