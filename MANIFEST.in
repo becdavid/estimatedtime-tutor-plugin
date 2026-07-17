@@ -1,0 +1,3 @@
+recursive-include tutorestimatedtime/patches *
+recursive-include tutorestimatedtime/templates *
+include LICENSE.txt

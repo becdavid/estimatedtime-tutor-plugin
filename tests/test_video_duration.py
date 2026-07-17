@@ -5,8 +5,9 @@ import unittest
 from dataclasses import dataclass, field
 from pathlib import Path
 
-
-BACKEND_ROOT = Path(__file__).resolve().parents[1] / "tutor_estimated_time/templates/estimatedtime/build/backend"
+BACKEND_ROOT = (
+    Path(__file__).resolve().parents[1] / "tutorestimatedtime/templates/estimatedtime/build/backend"
+)
 sys.path.insert(0, str(BACKEND_ROOT))
 
 video_duration = importlib.import_module("estimated_time_to_complete.video_duration")
@@ -57,7 +58,9 @@ class VideoDurationTests(unittest.TestCase):
             ),
             "https://youtu.be/xyz789",
         )
-        self.assertEqual(video_duration.youtube_id_from_value("abc123", allow_plain_id=True), "abc123")
+        self.assertEqual(
+            video_duration.youtube_id_from_value("abc123", allow_plain_id=True), "abc123"
+        )
 
     def test_url_change_triggers_lookup_once_and_persists_metadata(self):
         calls = []
@@ -164,7 +167,9 @@ class VideoDurationTests(unittest.TestCase):
         self.assertTrue(result.lookup_triggered)
         self.assertTrue(result.metadata_written)
         self.assertEqual(result.provider, "html5")
-        self.assertEqual(block.estimated_time_video_url, "html5:https://cdn.example.com/videos/clip.mp4")
+        self.assertEqual(
+            block.estimated_time_video_url, "html5:https://cdn.example.com/videos/clip.mp4"
+        )
         self.assertEqual(block.estimated_time_video_duration, 211)
 
     def test_direct_cloudfront_html5_source_can_be_object_shaped(self):
@@ -184,9 +189,14 @@ class VideoDurationTests(unittest.TestCase):
             html5_fetcher=lambda url: calls.append(url) or 211,
         )
 
-        self.assertEqual(calls, ["https://d111111abcdef8.cloudfront.net/private/video?Policy=secret"])
+        self.assertEqual(
+            calls, ["https://d111111abcdef8.cloudfront.net/private/video?Policy=secret"]
+        )
         self.assertEqual(result.provider, "html5")
-        self.assertEqual(block.estimated_time_video_url, "html5:https://d111111abcdef8.cloudfront.net/private/video")
+        self.assertEqual(
+            block.estimated_time_video_url,
+            "html5:https://d111111abcdef8.cloudfront.net/private/video",
+        )
         self.assertEqual(block.estimated_time_video_duration, 211)
 
     def test_direct_cloudfront_html5_source_can_be_json_shaped(self):
@@ -201,9 +211,13 @@ class VideoDurationTests(unittest.TestCase):
             html5_fetcher=lambda url: calls.append(url) or 211,
         )
 
-        self.assertEqual(calls, ["https://d111111abcdef8.cloudfront.net/video.mp4?Signature=secret"])
+        self.assertEqual(
+            calls, ["https://d111111abcdef8.cloudfront.net/video.mp4?Signature=secret"]
+        )
         self.assertEqual(result.provider, "html5")
-        self.assertEqual(block.estimated_time_video_url, "html5:https://d111111abcdef8.cloudfront.net/video.mp4")
+        self.assertEqual(
+            block.estimated_time_video_url, "html5:https://d111111abcdef8.cloudfront.net/video.mp4"
+        )
 
     def test_youtube_remains_primary_when_aws_sources_exist(self):
         youtube_calls = []
@@ -263,9 +277,14 @@ class VideoDurationTests(unittest.TestCase):
             html5_fetcher=lambda url: calls.append(("html5", url)) or 211,
         )
 
-        self.assertEqual(calls, [("edxval", "aws-val-video"), ("html5", "https://cdn.example.com/videos/clip.mp4")])
+        self.assertEqual(
+            calls,
+            [("edxval", "aws-val-video"), ("html5", "https://cdn.example.com/videos/clip.mp4")],
+        )
         self.assertEqual(result.provider, "html5")
-        self.assertEqual(block.estimated_time_video_url, "html5:https://cdn.example.com/videos/clip.mp4")
+        self.assertEqual(
+            block.estimated_time_video_url, "html5:https://cdn.example.com/videos/clip.mp4"
+        )
         self.assertEqual(block.estimated_time_video_duration, 211)
 
     def test_same_direct_source_after_failed_lookup_skips_repeated_call(self):
@@ -299,7 +318,9 @@ class VideoDurationTests(unittest.TestCase):
         self.assertTrue(result.lookup_triggered)
         self.assertTrue(result.failed)
         self.assertTrue(result.metadata_written)
-        self.assertEqual(block.estimated_time_video_url, "html5:https://cdn.example.com/videos/clip.mp4")
+        self.assertEqual(
+            block.estimated_time_video_url, "html5:https://cdn.example.com/videos/clip.mp4"
+        )
         self.assertEqual(block.estimated_time_video_duration, 0)
 
     def test_sample_youtube_id_is_ignored_when_aws_source_present(self):
@@ -392,7 +413,9 @@ class VideoDurationTests(unittest.TestCase):
         sys.modules["requests"] = requests
 
         try:
-            self.assertEqual(video_duration.fetch_hls_duration_seconds("https://cdn.example.com/video.m3u8"), 10)
+            self.assertEqual(
+                video_duration.fetch_hls_duration_seconds("https://cdn.example.com/video.m3u8"), 10
+            )
         finally:
             if original_requests is None:
                 sys.modules.pop("requests", None)
@@ -423,8 +446,12 @@ class VideoDurationTests(unittest.TestCase):
         sys.modules["requests"] = requests
 
         try:
-            self.assertEqual(video_duration.fetch_mp4_duration_seconds("https://cdn.example.com/video.mp4"), 211)
-            self.assertEqual(calls[0][2]["Range"], f"bytes=0-{video_duration.DIRECT_VIDEO_RANGE_BYTES - 1}")
+            self.assertEqual(
+                video_duration.fetch_mp4_duration_seconds("https://cdn.example.com/video.mp4"), 211
+            )
+            self.assertEqual(
+                calls[0][2]["Range"], f"bytes=0-{video_duration.DIRECT_VIDEO_RANGE_BYTES - 1}"
+            )
         finally:
             if original_requests is None:
                 sys.modules.pop("requests", None)
@@ -457,10 +484,14 @@ class VideoDurationTests(unittest.TestCase):
 
         try:
             self.assertEqual(
-                video_duration.fetch_html5_duration_seconds("https://d111111abcdef8.cloudfront.net/private/video"),
+                video_duration.fetch_html5_duration_seconds(
+                    "https://d111111abcdef8.cloudfront.net/private/video"
+                ),
                 211,
             )
-            self.assertEqual(calls[0][2]["Range"], f"bytes=0-{video_duration.DIRECT_VIDEO_RANGE_BYTES - 1}")
+            self.assertEqual(
+                calls[0][2]["Range"], f"bytes=0-{video_duration.DIRECT_VIDEO_RANGE_BYTES - 1}"
+            )
         finally:
             if original_requests is None:
                 sys.modules.pop("requests", None)
@@ -487,7 +518,9 @@ class VideoDurationTests(unittest.TestCase):
 
         try:
             self.assertEqual(
-                video_duration.fetch_html5_duration_seconds("https://d111111abcdef8.cloudfront.net/private/playlist"),
+                video_duration.fetch_html5_duration_seconds(
+                    "https://d111111abcdef8.cloudfront.net/private/playlist"
+                ),
                 20,
             )
         finally:
@@ -515,9 +548,15 @@ class BackfillCommandTests(unittest.TestCase):
         ]
         self.originals = {name: sys.modules.get(name) for name in self.module_names}
         for name in self.module_names:
-            if name != "estimated_time_to_complete.management.commands.refresh_estimated_time_video_durations":
+            if (
+                name
+                != "estimated_time_to_complete.management.commands.refresh_estimated_time_video_durations"
+            ):
                 sys.modules[name] = types.ModuleType(name)
-        sys.modules.pop("estimated_time_to_complete.management.commands.refresh_estimated_time_video_durations", None)
+        sys.modules.pop(
+            "estimated_time_to_complete.management.commands.refresh_estimated_time_video_durations",
+            None,
+        )
 
         class Stream:
             def __init__(self):
@@ -550,7 +589,9 @@ class BackfillCommandTests(unittest.TestCase):
         sys.modules["django.core.management.base"].CommandError = CommandError
         sys.modules["opaque_keys.edx.keys"].CourseKey = CourseKey
         sys.modules["xmodule.modulestore"].ModuleStoreEnum = ModuleStoreEnum
-        sys.modules["estimated_time_to_complete.cache"].invalidate_course_outline_cache = self.invalidated.append
+        sys.modules[
+            "estimated_time_to_complete.cache"
+        ].invalidate_course_outline_cache = self.invalidated.append
 
     def tearDown(self):
         for name, original in self.originals.items():
@@ -607,7 +648,9 @@ class BackfillCommandTests(unittest.TestCase):
 
         command_module.sync_video_duration_metadata = sync
         command = command_module.Command()
-        command.handle(dry_run=False, force=True, limit=0, sleep_ms=0, courses=["course-v1:test+course+run"])
+        command.handle(
+            dry_run=False, force=True, limit=0, sleep_ms=0, courses=["course-v1:test+course+run"]
+        )
 
         self.assertEqual(store.updated, [(video, "mgmt")])
         self.assertEqual(self.invalidated, ["course-v1:test+course+run"])

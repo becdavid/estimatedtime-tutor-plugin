@@ -1,4 +1,0 @@
-# Install tutor-estimated-time Open edX extension.
-COPY ./estimatedtime/build/backend /tmp/tutor-estimated-time-backend
-RUN pip uninstall -y estimated-time-to-complete-openedx || true
-RUN pip install --no-cache-dir --force-reinstall /tmp/tutor-estimated-time-backend
