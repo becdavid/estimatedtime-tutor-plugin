@@ -49,7 +49,7 @@ def install_fake_tutor_modules():
 class TutorPluginTests(unittest.TestCase):
     def setUp(self):
         for name in [
-            "tutor_estimated_time.plugin",
+            "tutorestimatedtime.plugin",
             "tutor",
             "tutor.hooks",
             "tutormfe",
@@ -57,11 +57,11 @@ class TutorPluginTests(unittest.TestCase):
         ]:
             sys.modules.pop(name, None)
         self.hooks, self.tutormfe_hooks = install_fake_tutor_modules()
-        importlib.import_module("tutor_estimated_time.plugin")
+        importlib.import_module("tutorestimatedtime.plugin")
 
     def test_config_defaults_registered(self):
         defaults = dict(self.hooks.Filters.CONFIG_DEFAULTS.items)
-        self.assertEqual(defaults["ESTIMATEDTIME_VERSION"], "0.1.4")
+        self.assertEqual(defaults["ESTIMATEDTIME_VERSION"], "20.0.0")
         self.assertEqual(defaults["ESTIMATEDTIME_DEFAULT_MINUTES"], 1)
         self.assertEqual(defaults["ESTIMATEDTIME_MAX_OVERRIDE_MINUTES"], 600)
         self.assertEqual(defaults["ESTIMATEDTIME_OUTLINE_CACHE_TIMEOUT_SECONDS"], 300)
@@ -72,17 +72,34 @@ class TutorPluginTests(unittest.TestCase):
         targets = self.hooks.Filters.ENV_TEMPLATE_TARGETS.items
         self.assertIn(("estimatedtime/build/backend", "build/openedx"), targets)
         self.assertIn(("estimatedtime/build/frontend", "plugins/mfe/build/mfe"), targets)
-        self.assertNotIn(("estimatedtime/apps", "plugins"), targets)
+        self.assertIn(("estimatedtime/apps", "plugins"), targets)
 
     def test_pyproject_targets_teak_and_includes_template_assets(self):
         root = Path(__file__).resolve().parents[1]
         pyproject = (root / "pyproject.toml").read_text()
-        self.assertIn('dependencies = ["tutor==20.0.5"]', pyproject)
+        self.assertIn('"tutor>=20.0.0,<21.0.0"', pyproject)
+        self.assertIn('estimatedtime = "tutorestimatedtime.plugin"', pyproject)
         self.assertNotIn("force-include", pyproject)
-        self.assertTrue((root / "tutor_estimated_time/patches/mfe-dockerfile-pre-npm-install-learning").exists())
-        self.assertTrue((root / "tutor_estimated_time/templates/estimatedtime/build/frontend/package.json").exists())
-        self.assertTrue((root / "tutor_estimated_time/templates/estimatedtime/build/frontend/patches/patch-learning-mfe.js").exists())
-        self.assertTrue((root / "tutor_estimated_time/templates/estimatedtime/build/frontend/patches/patch-authoring-mfe.js").exists())
+        self.assertTrue(
+            (root / "tutorestimatedtime/patches/mfe-dockerfile-pre-npm-install-learning").exists()
+        )
+        self.assertTrue(
+            (
+                root / "tutorestimatedtime/templates/estimatedtime/build/frontend/package.json"
+            ).exists()
+        )
+        self.assertTrue(
+            (
+                root
+                / "tutorestimatedtime/templates/estimatedtime/build/frontend/patches/patch-learning-mfe.js"
+            ).exists()
+        )
+        self.assertTrue(
+            (
+                root
+                / "tutorestimatedtime/templates/estimatedtime/build/frontend/patches/patch-authoring-mfe.js"
+            ).exists()
+        )
 
     def test_openedx_and_mfe_patches_registered(self):
         patches = dict(self.hooks.Filters.ENV_PATCHES.items)
@@ -91,11 +108,23 @@ class TutorPluginTests(unittest.TestCase):
         self.assertIn("mfe-dockerfile-pre-npm-build-authoring", patches)
         self.assertIn("mfe-dockerfile-pre-npm-build-learning", patches)
         self.assertIn("ESTIMATED_TIME_TO_COMPLETE", patches["openedx-common-settings"])
-        self.assertIn("COPY ./estimatedtime/build/backend", patches["openedx-dockerfile-post-python-requirements"])
+        self.assertIn(
+            "COPY ./estimatedtime/build/backend",
+            patches["openedx-dockerfile-post-python-requirements"],
+        )
         self.assertIn("--force-reinstall", patches["openedx-dockerfile-post-python-requirements"])
-        self.assertIn("COPY ./estimatedtime/build/frontend", patches["mfe-dockerfile-pre-npm-install-learning"])
-        self.assertIn("node_modules/@openedx/estimated-time-to-complete", patches["mfe-dockerfile-pre-npm-build-authoring"])
-        self.assertIn("node_modules/@openedx/estimated-time-to-complete", patches["mfe-dockerfile-pre-npm-build-learning"])
+        self.assertIn(
+            "COPY ./estimatedtime/build/frontend",
+            patches["mfe-dockerfile-pre-npm-install-learning"],
+        )
+        self.assertIn(
+            "node_modules/@openedx/estimated-time-to-complete",
+            patches["mfe-dockerfile-pre-npm-build-authoring"],
+        )
+        self.assertIn(
+            "node_modules/@openedx/estimated-time-to-complete",
+            patches["mfe-dockerfile-pre-npm-build-learning"],
+        )
         self.assertNotIn("npm install", patches["mfe-dockerfile-pre-npm-build-authoring"])
         self.assertNotIn("npm install", patches["mfe-dockerfile-pre-npm-build-learning"])
         self.assertIn("patch-authoring-mfe.js", patches["mfe-dockerfile-pre-npm-build-authoring"])
@@ -104,16 +133,40 @@ class TutorPluginTests(unittest.TestCase):
     def test_plugin_slots_registered(self):
         slots = self.tutormfe_hooks.PLUGIN_SLOTS.items
         slot_ids = {(mfe, slot) for mfe, slot, _config in slots}
-        self.assertIn(("authoring", "org.openedx.frontend.authoring.course_unit_sidebar.v2"), slot_ids)
+        self.assertIn(
+            ("authoring", "org.openedx.frontend.authoring.course_unit_sidebar.v2"), slot_ids
+        )
         self.assertFalse(any(mfe == "learning" for mfe, _slot, _config in slots))
         self.assertTrue(any("UnitEstimatedTimeEditor" in config for _mfe, _slot, config in slots))
 
     def test_backend_and_frontend_sources_are_packaged(self):
         root = Path(__file__).resolve().parents[1]
-        self.assertTrue((root / "tutor_estimated_time/templates/estimatedtime/build/backend/estimated_time_to_complete/estimates.py").exists())
-        self.assertTrue((root / "tutor_estimated_time/templates/estimatedtime/build/frontend/src/UnitEstimatedTimeEditor.jsx").exists())
-        self.assertTrue((root / "tutor_estimated_time/templates/estimatedtime/build/frontend/patches/patch-learning-mfe.js").exists())
-        self.assertTrue((root / "tutor_estimated_time/patches/openedx-common-settings").exists())
+        self.assertTrue(
+            (
+                root
+                / "tutorestimatedtime/templates/estimatedtime/build/backend/estimated_time_to_complete/estimates.py"
+            ).exists()
+        )
+        self.assertTrue(
+            (
+                root
+                / "tutorestimatedtime/templates/estimatedtime/build/frontend/src/UnitEstimatedTimeEditor.jsx"
+            ).exists()
+        )
+        self.assertTrue(
+            (
+                root
+                / "tutorestimatedtime/templates/estimatedtime/build/frontend/patches/patch-learning-mfe.js"
+            ).exists()
+        )
+        self.assertTrue((root / "tutorestimatedtime/patches/openedx-common-settings").exists())
+
+    def test_plugin_imports_without_tutor_mfe(self):
+        sys.modules.pop("tutorestimatedtime.plugin", None)
+        sys.modules["tutormfe"] = None
+        sys.modules["tutormfe.hooks"] = None
+
+        importlib.import_module("tutorestimatedtime.plugin")
 
 
 if __name__ == "__main__":

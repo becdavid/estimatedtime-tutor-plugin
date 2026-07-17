@@ -1,5 +1,5 @@
-Tutor Estimated Time
-====================
+Estimated Time plugin for Tutor
+===============================
 
 Tutor plugin for Open edX Teak that adds estimated completion time metadata to
 course content, renders it in ``frontend-app-learning``, and lets course
@@ -10,7 +10,7 @@ Installation
 
 .. code-block:: bash
 
-   pip install -e /path/to/estimatedtime
+   pip install tutor-contrib-estimatedtime
    tutor plugins enable estimatedtime
    tutor config save
    tutor images build openedx mfe
@@ -26,7 +26,25 @@ installed package version from the CMS container:
    tutor dev restart cms lms
    tutor dev exec cms python -c "import estimated_time_to_complete; print(estimated_time_to_complete.__version__)"
 
-The expected version is ``0.1.4`` or newer.
+The expected version is ``20.0.0``.
+
+Upgrading from the legacy package
+---------------------------------
+
+Version 20 adopts the naming and packaging conventions from
+``cookiecutter-tutor-plugin``. The Tutor plugin key and configuration keys are
+unchanged, but the Python distribution and import package have been renamed.
+
+.. code-block:: bash
+
+   pip uninstall tutor-estimated-time
+   pip install tutor-contrib-estimatedtime
+   tutor config save
+   tutor images build openedx mfe
+
+The old ``tutor_estimated_time`` import package is intentionally not retained.
+Custom code importing the plugin module directly must use
+``tutorestimatedtime``.
 
 The plugin installs:
 
@@ -147,3 +165,25 @@ The source patches intentionally fail the image build when expected upstream MFE
 markers disappear. That keeps Open edX upgrades from silently dropping estimated
 time UI while still allowing repeated Tutor builds to re-run the same patches
 without duplicating imports or rendered components.
+
+Development
+-----------
+
+Install the development dependencies and run the cookiecutter-style validation
+targets:
+
+.. code-block:: bash
+
+   pip install -e ".[dev]"
+   make test
+
+The backend and frontend build trees are rendered into separate Docker contexts.
+This is the only intentional structural deviation from the base cookiecutter:
+the plugin extends the existing Open edX and MFE images rather than defining a
+standalone image.
+
+License
+-------
+
+This software is licensed under the GNU Affero General Public License v3 or
+later. See ``LICENSE.txt``.

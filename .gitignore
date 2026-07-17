@@ -1,7 +1,11 @@
 .pytest_cache/
 __pycache__/
 *.py[cod]
+*.egg-info/
 node_modules/
 coverage/
+/build/
 dist/
 .DS_Store
+.mypy_cache/
+.ruff_cache/

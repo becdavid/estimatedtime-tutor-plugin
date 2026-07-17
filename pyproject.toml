@@ -1,27 +1,81 @@
+# https://packaging.python.org/en/latest/tutorials/packaging-projects/
+# https://hatch.pypa.io/latest/config/build/
+
 [project]
-name = "tutor-estimated-time"
+name = "tutor-contrib-estimatedtime"
 description = "Tutor plugin for Open edX estimated time to complete metadata and MFE slots"
+authors = [
+  { name = "SkilRedi", email = "rldavid@clemson.edu" },
+]
+license = { text = "AGPL-3.0-or-later" }
 readme = { file = "README.rst", content-type = "text/x-rst" }
 requires-python = ">=3.9"
-license = "AGPL-3.0-or-later"
-authors = [{ name = "SkilRedi" }]
-dependencies = ["tutor==20.0.5"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+  "tutor>=20.0.0,<21.0.0",
+]
 dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "mypy>=1.10",
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+
+[project.urls]
+Documentation = "https://github.com/becdavid/estimatedtime-tutor-plugin#readme"
+Issues = "https://github.com/becdavid/estimatedtime-tutor-plugin/issues"
+Source = "https://github.com/becdavid/estimatedtime-tutor-plugin"
+
+[project.entry-points."tutor.plugin.v1"]
+estimatedtime = "tutorestimatedtime.plugin"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
-path = "tutor_estimated_time/__about__.py"
-
-[project.entry-points."tutor.plugin.v1"]
-estimatedtime = "tutor_estimated_time.plugin"
+path = "tutorestimatedtime/__about__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tutor_estimated_time"]
+packages = ["tutorestimatedtime"]
 
 [tool.hatch.build.targets.sdist]
 strict-naming = false
-include = ["/tutor_estimated_time"]
+include = ["/tutorestimatedtime", "/LICENSE.txt", "/MANIFEST.in", "/README.rst"]
 exclude = ["tests*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tutorestimatedtime/templates/**/*.py" = ["E402", "UP006", "UP007", "UP035"]
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
+ignore_missing_imports = true
+implicit_reexport = true
+exclude = ["tutorestimatedtime/templates"]

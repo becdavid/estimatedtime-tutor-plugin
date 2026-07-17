@@ -3,11 +3,11 @@ import sys
 import types
 import unittest
 from dataclasses import dataclass, field
-from datetime import timedelta
 from pathlib import Path
 
-
-BACKEND_ROOT = Path(__file__).resolve().parents[1] / "tutor_estimated_time/templates/estimatedtime/build/backend"
+BACKEND_ROOT = (
+    Path(__file__).resolve().parents[1] / "tutorestimatedtime/templates/estimatedtime/build/backend"
+)
 sys.path.insert(0, str(BACKEND_ROOT))
 
 estimates = importlib.import_module("estimated_time_to_complete.estimates")
@@ -58,12 +58,21 @@ class EstimateHelperTests(unittest.TestCase):
         estimates.settings = self.original_settings
 
     def test_settings_merge_and_component_defaults(self):
-        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(Block("problem"))), 3)
-        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(Block("unknown"))), 1)
+        self.assertEqual(
+            estimates.display_minutes(estimates.component_default_estimate(Block("problem"))), 3
+        )
+        self.assertEqual(
+            estimates.display_minutes(estimates.component_default_estimate(Block("unknown"))), 1
+        )
 
     def test_html_reading_time_uses_configured_rate_and_images(self):
         html = "<p>one two three four five six</p><img src='a.png'>"
-        self.assertEqual(estimates.display_minutes(estimates.component_default_estimate(Block("html", data=html))), 1)
+        self.assertEqual(
+            estimates.display_minutes(
+                estimates.component_default_estimate(Block("html", data=html))
+            ),
+            1,
+        )
 
     def test_unit_aggregation_from_child_xblocks(self):
         unit = Block("vertical", children_list=[Block("html"), Block("problem"), Block("video")])
@@ -144,10 +153,7 @@ class EstimateHelperTests(unittest.TestCase):
         course = Block("course", children_list=[lesson])
         context = estimates.EstimateContext()
 
-        unit_minutes = [
-            context.estimate_payload(unit)["estimated_time_minutes"]
-            for unit in units
-        ]
+        unit_minutes = [context.estimate_payload(unit)["estimated_time_minutes"] for unit in units]
 
         self.assertEqual(unit_minutes, [6, 9, 6])
         self.assertEqual(context.estimate_payload(lesson)["estimated_time_minutes"], 21)
@@ -244,7 +250,10 @@ class EstimateHelperTests(unittest.TestCase):
             estimated_time=9,
             override_estimated_time=True,
         )
-        course = Block("course", children_list=[Block("sequential", children_list=[default_unit, override_unit])])
+        course = Block(
+            "course",
+            children_list=[Block("sequential", children_list=[default_unit, override_unit])],
+        )
         context = estimates.EstimateContext()
 
         course_payload = context.estimate_payload(course)
@@ -402,7 +411,9 @@ class EstimateHelperTests(unittest.TestCase):
                         {
                             "id": "video",
                             "type": "video",
-                            "html5_sources": ["https://cdn.example.com/videos/clip.mp4?token=secret"],
+                            "html5_sources": [
+                                "https://cdn.example.com/videos/clip.mp4?token=secret"
+                            ],
                             "estimated_time_video_url": "html5:https://cdn.example.com/videos/clip.mp4",
                             "estimated_time_video_duration": 211,
                         },
@@ -477,14 +488,28 @@ class XBlockMixinFieldTests(unittest.TestCase):
         self.assertIn("show_estimated_time", xblock.EstimatedTimeFieldsMixin.__dict__)
         self.assertIn("estimated_time_video_url", xblock.EstimatedTimeFieldsMixin.__dict__)
         self.assertIn("estimated_time_video_duration", xblock.EstimatedTimeFieldsMixin.__dict__)
-        self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.estimated_time.kwargs["display_name"], str)
+        self.assertIsInstance(
+            xblock.EstimatedTimeFieldsMixin.estimated_time.kwargs["display_name"], str
+        )
         self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.estimated_time.kwargs["help"], str)
-        self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.override_estimated_time.kwargs["display_name"], str)
-        self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.override_estimated_time.kwargs["help"], str)
-        self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.show_estimated_time.kwargs["display_name"], str)
-        self.assertIsInstance(xblock.EstimatedTimeFieldsMixin.show_estimated_time.kwargs["help"], str)
-        self.assertEqual(xblock.EstimatedTimeFieldsMixin.estimated_time_video_duration.kwargs["default"], 0)
-        self.assertEqual(xblock.EstimatedTimeFieldsMixin.estimated_time_video_url.kwargs["default"], "")
+        self.assertIsInstance(
+            xblock.EstimatedTimeFieldsMixin.override_estimated_time.kwargs["display_name"], str
+        )
+        self.assertIsInstance(
+            xblock.EstimatedTimeFieldsMixin.override_estimated_time.kwargs["help"], str
+        )
+        self.assertIsInstance(
+            xblock.EstimatedTimeFieldsMixin.show_estimated_time.kwargs["display_name"], str
+        )
+        self.assertIsInstance(
+            xblock.EstimatedTimeFieldsMixin.show_estimated_time.kwargs["help"], str
+        )
+        self.assertEqual(
+            xblock.EstimatedTimeFieldsMixin.estimated_time_video_duration.kwargs["default"], 0
+        )
+        self.assertEqual(
+            xblock.EstimatedTimeFieldsMixin.estimated_time_video_url.kwargs["default"], ""
+        )
 
         for name, original in originals.items():
             if original is None:
@@ -736,10 +761,13 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
 
         self.assertEqual(result, {"display_name": {}})
         self.assertEqual(CourseMetadata.requested_filter_fields, ["display_name"])
-        self.assertEqual(CourseMetadata.fetch_all(
-            BlockWithFields(),
-            filter_fields=["estimated_time", "show_estimated_time", "estimated_time_video_url"],
-        ), {})
+        self.assertEqual(
+            CourseMetadata.fetch_all(
+                BlockWithFields(),
+                filter_fields=["estimated_time", "show_estimated_time", "estimated_time_video_url"],
+            ),
+            {},
+        )
 
         for name, original in originals.items():
             if original is None:
@@ -786,7 +814,9 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
                 return "saved"
 
         sys.modules["xmodule.video_block.video_block"].VideoBlock = VideoBlock
-        sys.modules["estimated_time_to_complete.cache"].invalidate_course_outline_cache = invalidated.append
+        sys.modules[
+            "estimated_time_to_complete.cache"
+        ].invalidate_course_outline_cache = invalidated.append
 
         def sync_video_duration_metadata(block):
             calls.append(("sync", block))
@@ -803,7 +833,9 @@ class EstimatedTimeAppConfigTests(unittest.TestCase):
                 reason="refreshed",
             )
 
-        sys.modules["estimated_time_to_complete.video_duration"].sync_video_duration_metadata = sync_video_duration_metadata
+        sys.modules[
+            "estimated_time_to_complete.video_duration"
+        ].sync_video_duration_metadata = sync_video_duration_metadata
 
         cms_overrides = importlib.import_module("estimated_time_to_complete.cms_overrides")
         cms_overrides.patch_video_duration_save_hook()

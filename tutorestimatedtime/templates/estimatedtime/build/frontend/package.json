@@ -1,0 +1,49 @@
+{
+  "name": "@openedx/estimated-time-to-complete",
+  "version": "20.0.0",
+  "description": "Open edX estimated time to complete frontend plugin components",
+  "license": "AGPL-3.0-or-later",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "scripts": {
+    "test": "jest --runInBand"
+  },
+  "peerDependencies": {
+    "@edx/frontend-platform": "*",
+    "@openedx/paragon": "*",
+    "axios": "*",
+    "prop-types": "*",
+    "react": "*",
+    "react-dom": "*"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.0",
+    "@babel/preset-env": "^7.25.0",
+    "@babel/preset-react": "^7.24.7",
+    "@testing-library/jest-dom": "^6.4.2",
+    "@testing-library/react": "^15.0.7",
+    "babel-jest": "^29.7.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "jest": {
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup.js"
+    ],
+    "testEnvironment": "jsdom",
+    "moduleNameMapper": {
+      "^@edx/frontend-platform$": "<rootDir>/test/frontendPlatformMock.js",
+      "^@edx/frontend-platform/auth$": "<rootDir>/test/frontendPlatformAuthMock.js",
+      "^@openedx/paragon$": "<rootDir>/test/paragonMock.jsx",
+      "\\.(css|scss)$": "<rootDir>/test/styleMock.js"
+    },
+    "testMatch": [
+      "<rootDir>/src/**/*.test.[jt]s?(x)"
+    ],
+    "transform": {
+      "^.+\\.[jt]sx?$": "babel-jest"
+    }
+  }
+}

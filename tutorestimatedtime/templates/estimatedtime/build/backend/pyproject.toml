@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "estimated-time-to-complete-openedx"
+version = "{{ ESTIMATEDTIME_VERSION }}"
+description = "Open edX extension for estimated time to complete metadata"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["estimated_time_to_complete*"]
